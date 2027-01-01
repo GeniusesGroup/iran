@@ -1,0 +1,314 @@
+function caseData() {
+  data.body = templateText();
+  return data;
+}
+function snapshot() {
+  const root = $('snapshot'),
+    header = el('header');
+  header.append(el('h1', 'دادخواست بدوی'), el('strong', data.court));
+  root.replaceChildren(header);
+  let index = 0;
+  function section(title) {
+    const s = el('section'),
+      r = el('div', null, 'row'),
+      h = el('h2');
+    h.append(el('i', fa(++index)), title);
+    r.append(h);
+    s.append(r);
+    root.append(s);
+    return s;
+  }
+  function table(s, head, widths, rows) {
+    if (!rows.length) return;
+    const div = el('div', null, 'scroll'),
+      t = el('table'),
+      cg = el('colgroup');
+    for (let w of widths) {
+      let col = el('col');
+      if (w) col.style.width = w + '%';
+      cg.append(col);
+    }
+    t.append(cg);
+    let hr = t.createTHead().insertRow();
+    for (let label of head) hr.append(el('th', label));
+    let body = t.createTBody();
+    for (let values of rows) {
+      let r = body.insertRow();
+      if (values.group) r.className = 'group';
+      for (let v of values) r.insertCell().textContent = v;
+    }
+    div.append(t);
+    s.append(div);
+  }
+  let prev, n;
+  const people = data.people
+    .filter((p) => p.name || p.family || p.nationalId || p.details)
+    .map((p) => {
+      let group = p.role !== prev;
+      if (group) n = 0;
+      prev = p.role;
+      const a = [
+        fa(++n),
+        p.role + ' · ' + (p.kind === 'org' ? 'حقوقی' : 'حقیقی'),
+        [p.name, p.family].filter(Boolean).join(' '),
+        p.nationalId,
+        p.details,
+      ];
+      a.group = group;
+      return a;
+    });
+  if (people.length)
+    table(
+      section('اشخاص پرونده'),
+      ['ردیف', 'سمت و نوع', 'نام و نام خانوادگی / نام شخص حقوقی', 'کد / شناسه ملی', 'مشخصات'],
+      [6, 20, 26, 18, 0],
+      people,
+    );
+  let claims = data.claims
+    .filter((c) => c.title || c.detail || c.amount || c.property)
+    .map((c, i) => [fa(i + 1), c.title, c.detail, c.amount, c.property]);
+  if (claims.length)
+    table(
+      section('خواسته‌ها (ریال)'),
+      ['ردیف', 'عنوان', 'توضیح', 'مقوّم به', 'ارزش منطقه‌ای ملک'],
+      [6, 25, 0, 15, 15],
+      claims,
+    );
+  const reasons = data.reasons
+    .filter((a) => a.on)
+    .map((a) => [fa(numbers.get(a.id)), a.title, a.detail]);
+  const docs = data.docs
+    .filter(
+      (a) =>
+        a.title ||
+        a.number ||
+        a.date ||
+        a.files.length ||
+        [...box.querySelectorAll('.tag')].some((t) => t.dataset.ref === a.id),
+    )
+    .map((a) => [
+      fa(numbers.get(a.id)),
+      a.title || '[بدون عنوان]',
+      a.number,
+      a.date,
+      a.files.some((k) => !Object.hasOwn(assets, k)) ? 'پیوست ناقص' : fa(a.files.length),
+    ]);
+  if (reasons.length || docs.length) {
+    const s = section('دلایل و منضمات');
+    table(s, ['ردیف', 'دلیل', 'توضیح'], [6, 35, 0], reasons);
+    if (docs.length && reasons.length) s.append(el('h3', 'مدارک پیوست', 'row sub'));
+    table(s, ['ردیف', 'مدرک', 'شماره مدرک', 'تاریخ', 'تعداد فایل'], [6, 0, 23, 15, 12], docs);
+  }
+  let prose = el('div', null, 'prose');
+  prose.append(safeRich(box));
+  for (let t of prose.querySelectorAll('.tag'))
+    if (!numbers.has(t.dataset.ref)) t.classList.add('missing');
+  section('شرح دادخواست').append(prose);
+}
+function mode(readonly) {
+  view = readonly;
+  $('workspace').hidden = view;
+  $('snapshot').hidden = !view;
+  if (view) snapshot();
+  else render();
+  $('preview').textContent = view ? 'ویرایش' : 'پیش‌نمایش';
+  $('editMode').textContent = view ? 'ویرایش فرم' : 'حالت نمایش';
+  $('mode').textContent = view ? 'نمایش' : 'ویرایش';
+}
+function load(d, html = '') {
+  data = validate(d);
+  range = null;
+  $('court').value = d.court;
+  plainBody(d.body);
+  if (html) {
+    const tmp = el('template');
+    tmp.innerHTML = html;
+    box.replaceChildren(safeRich(tmp.content));
+    if (templateText() !== d.body) plainBody(d.body);
+  }
+  render();
+  mode(view);
+}
+$('preview').onclick = () => mode(!view);
+$('editMode').onclick = () => {
+  $('settings').close();
+  mode(!view);
+};
+$('pdf').onclick = () => {
+  if (validRefs()) window.print();
+};
+window.onbeforeprint = snapshot;
+$('save').onclick = () => {
+  if (busy) return;
+  snapshot();
+  const doc = template.cloneNode(true),
+    get = (k) => doc.querySelector('#' + k);
+  get('snapshot').replaceChildren(...[...$('snapshot').childNodes].map((n) => n.cloneNode(true)));
+  const rich = el('div');
+  rich.append(safeRich(box));
+  get('state').textContent = json({ ...state, view: true, rich: rich.innerHTML });
+  get('case-data').textContent = json(caseData());
+  get('assets').textContent = json(assets);
+  saveBlob('DadForm-Case.html', '<!doctype html>\n' + doc.outerHTML, 'text/html;charset=utf-8');
+  dirty = false;
+  say('درخواست دانلود ارسال شد. پیش از بستن، فایل ذخیره‌شده را بررسی کنید.');
+};
+$('saveJson').onclick = () => saveBlob('case.json', json(caseData()), 'application/json');
+async function readAgent(f) {
+  if (!/\.zip$/i.test(f.name)) {
+    if (f.size > 4000000) throw Error('حجم JSON زیاد است.');
+    return [validate(JSON.parse(await f.text())), assets];
+  }
+  if (f.size > 65000000) throw Error('بسته بیش از حد بزرگ است.');
+  const names = new Set(),
+    invalid = () => {
+      throw Error('از بستهٔ ZIP بدون فشرده‌سازی دادفرم استفاده کنید.');
+    };
+  const files = fflate.unzipSync(new Uint8Array(await f.arrayBuffer()), {
+    filter: (e) => {
+      if (
+        e.compression !== 0 ||
+        names.has(e.name) ||
+        names.size > MAX_PAGES ||
+        e.originalSize !== e.size ||
+        e.size > (e.name === 'case.json' ? 4000000 : LIMIT) ||
+        !(e.name === 'case.json' || /^files\/[-\w]{1,70}\.jpg$/.test(e.name))
+      )
+        invalid();
+      names.add(e.name);
+      return true;
+    },
+  });
+  if (!files['case.json']) invalid();
+  const d = validate(JSON.parse(fflate.strFromU8(files['case.json']))),
+    images = Object.create(null);
+  for (let a of d.docs)
+    for (let k of a.files) {
+      const b = files['files/' + k + '.jpg'];
+      if (!b || b[0] !== 255 || b[1] !== 216 || b.length > LIMIT) invalid();
+      const im = await createImageBitmap(new Blob([b], { type: 'image/jpeg' }));
+      im.close();
+      images[k] = encode(b);
+    }
+  return [d, images];
+}
+$('loadJson').onclick = () =>
+  pick('.json,.zip', async ([f]) => {
+    const [d, pool] = await readAgent(f);
+    if (
+      !confirm(
+        'فرم فعلی جایگزین شود؟ قالب‌بندی قبلی و فایل‌هایی که در دادهٔ جدید شناسه ندارند حذف می‌شوند.',
+      )
+    )
+      return;
+    const next = Object.create(null);
+    for (let a of d.docs) for (let k of a.files) if (Object.hasOwn(pool, k)) next[k] = pool[k];
+    assets = next;
+    $('settings').close();
+    view = false;
+    load(d);
+    changed();
+    if (d.docs.some((a) => a.files.some((k) => !Object.hasOwn(assets, k))))
+      say('فایل‌های ارجاع‌شده همراه JSON نیستند. موارد قرمز را بازبینی کنید.', true);
+  });
+function titles() {
+  $('titles').replaceChildren(...state.titles.map((t) => new Option(t, t)));
+}
+function cleanList(v) {
+  if (
+    !Array.isArray(v) ||
+    v.length > 5000 ||
+    !v.every((t) => typeof t === 'string' && t.length <= 300 && !/[\r\n]/.test(t))
+  )
+    throw Error('فهرست باید آرایه‌ای از عنوان‌های متنی کوتاه باشد.');
+  const a = [...new Set(v.map((t) => t.trim()).filter(Boolean))];
+  if (!a.length) throw Error('فهرست خالی است.');
+  return a;
+}
+function repo() {
+  const s = $('repo').value.trim();
+  if (s && (!/^[a-z0-9_-]+\/[a-z0-9._-]+$/i.test(s) || s.includes('..')))
+    throw Error('الگوی مخزن: owner/repository');
+  return s;
+}
+function editList(list) {
+  $('catalog').value = cleanList(list).join('\n');
+  $('catalog').oninput();
+}
+$('catalog').oninput = () =>
+  ($('total').textContent =
+    fa(
+      $('catalog')
+        .value.split('\n')
+        .filter((t) => t.trim()).length,
+    ) + ' عنوان');
+$('gear').onclick = () => {
+  editList(state.titles);
+  $('repo').value = state.repo;
+  $('listMsg').textContent = '';
+  $('settings').showModal();
+};
+$('applyList').onclick = () => {
+  try {
+    let r = repo();
+    state.titles = cleanList($('catalog').value.split('\n'));
+    state.repo = r;
+    titles();
+    changed();
+    $('settings').close();
+    say('برای ماندگاری تنظیمات، خروجی HTML بگیرید.');
+  } catch (e) {
+    $('listMsg').textContent = e.message;
+  }
+};
+$('getList').onclick = () => {
+  try {
+    saveBlob('claims.json', json(cleanList($('catalog').value.split('\n'))), 'application/json');
+  } catch (e) {
+    $('listMsg').textContent = e.message;
+  }
+};
+$('readList').onclick = () =>
+  pick('.json', async ([f]) => {
+    if (f.size > 1000000) throw Error('فهرست بزرگ است.');
+    editList(JSON.parse(await f.text()));
+    $('listMsg').textContent = 'پس از بازبینی، تغییرات را اعمال کنید.';
+  });
+$('fetchList').onclick = async () => {
+  const msg = $('listMsg');
+  try {
+    const r = repo();
+    if (!r) throw Error('ابتدا نام مخزن خودتان را وارد کنید.');
+    $('fetchList').disabled = true;
+    msg.textContent = 'در حال دریافت…';
+    const res = await fetch('https://raw.githubusercontent.com/' + r + '/main/Judiciary/claims.json', {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok || +res.headers.get('content-length') > 1000000)
+      throw Error('فایل مخزن یافت نشد یا بزرگ است.');
+    const s = await res.text();
+    if (s.length > 1000000) throw Error('فهرست بزرگ است.');
+    editList(JSON.parse(s));
+    msg.textContent = 'نسخهٔ دریافتی را بررسی و سپس اعمال کنید.';
+  } catch (e) {
+    msg.textContent = 'به‌روزرسانی نشد. ' + e.message;
+  } finally {
+    $('fetchList').disabled = false;
+  }
+};
+window.DadForm = Object.freeze({
+  read: () => structuredClone(caseData()),
+  check: () => ({
+    missingRefs: [...box.querySelectorAll('.missing')].map((t) => t.dataset.ref),
+    missingFiles: data.docs.flatMap((a) => a.files).filter((k) => !Object.hasOwn(assets, k)),
+  }),
+});
+titles();
+load(JSON.parse($('case-data').textContent), state.rich);
+document.fonts.ready.then(() => {
+  if (!view) document.querySelectorAll('td textarea').forEach(resize);
+});

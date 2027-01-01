@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+.venv/
+.env*
+*.log
+*.pdf
+*.jpg
+*.png
+*.webp
+*.zip
+*.html
+!src/template.html
+!Petition-Form.html
+case.json
+draft.json
+files/
+private/

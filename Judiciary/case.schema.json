@@ -1,0 +1,207 @@
+{
+  "$defs": {
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "string"
+        },
+        "property": {
+          "title": "Property",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "detail",
+        "amount",
+        "property"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "Document": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[-a-zA-Z0-9_]{1,70}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "date": {
+          "title": "Date",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "pattern": "^[-a-zA-Z0-9_]{1,70}$",
+            "type": "string"
+          },
+          "title": "Files",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "date",
+        "number",
+        "files"
+      ],
+      "title": "Document",
+      "type": "object"
+    },
+    "Party": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "خواهان",
+            "خوانده",
+            "وکیل",
+            "نماینده قانونی",
+            "مطلع / گواه"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "person",
+            "org"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "nationalId": {
+          "title": "Nationalid",
+          "type": "string"
+        },
+        "details": {
+          "title": "Details",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "kind",
+        "name",
+        "family",
+        "nationalId",
+        "details"
+      ],
+      "title": "Party",
+      "type": "object"
+    },
+    "Reason": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[-a-zA-Z0-9_]{1,70}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "on": {
+          "title": "On",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "detail",
+        "on"
+      ],
+      "title": "Reason",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "dadform/1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "court": {
+      "title": "Court",
+      "type": "string"
+    },
+    "people": {
+      "items": {
+        "$ref": "#/$defs/Party"
+      },
+      "title": "People",
+      "type": "array"
+    },
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/Claim"
+      },
+      "title": "Claims",
+      "type": "array"
+    },
+    "reasons": {
+      "items": {
+        "$ref": "#/$defs/Reason"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "docs": {
+      "items": {
+        "$ref": "#/$defs/Document"
+      },
+      "title": "Docs",
+      "type": "array"
+    },
+    "body": {
+      "title": "Body",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "court",
+    "people",
+    "claims",
+    "reasons",
+    "docs",
+    "body"
+  ],
+  "title": "Case",
+  "type": "object"
+}

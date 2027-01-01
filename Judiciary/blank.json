@@ -1,0 +1,84 @@
+{
+  "schema": "dadform/1",
+  "court": "",
+  "people": [
+    {
+      "role": "خواهان",
+      "kind": "person",
+      "name": "",
+      "family": "",
+      "nationalId": "",
+      "details": ""
+    },
+    {
+      "role": "خوانده",
+      "kind": "person",
+      "name": "",
+      "family": "",
+      "nationalId": "",
+      "details": ""
+    }
+  ],
+  "claims": [
+    {
+      "title": "",
+      "detail": "",
+      "amount": "",
+      "property": ""
+    }
+  ],
+  "reasons": [
+    {
+      "id": "r1",
+      "title": "درخواست استعلام",
+      "on": true,
+      "detail": ""
+    },
+    {
+      "id": "r2",
+      "title": "سایر دلایل و مستندات",
+      "on": true,
+      "detail": ""
+    },
+    {
+      "id": "r3",
+      "title": "شماره پرونده استنادی",
+      "on": true,
+      "detail": ""
+    },
+    {
+      "id": "r4",
+      "title": "شهادت شهود و مطلعین",
+      "on": true,
+      "detail": ""
+    },
+    {
+      "id": "r5",
+      "title": "تحقیقات محلی",
+      "on": true,
+      "detail": ""
+    },
+    {
+      "id": "r6",
+      "title": "معاینه محلی",
+      "on": true,
+      "detail": ""
+    },
+    {
+      "id": "r7",
+      "title": "درخواست جلب نظر کارشناس",
+      "on": true,
+      "detail": ""
+    }
+  ],
+  "docs": [
+    {
+      "id": "d1",
+      "title": "",
+      "number": "",
+      "date": "",
+      "files": []
+    }
+  ],
+  "body": ""
+}
