@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>دادخواست بدوی | فرم آفلاین</title>
+<style>
+    * {
+        box-sizing: border-box
+    }
+
+    body {
+        background: #edf2f5;
+        color: #18374a;
+        margin: 0;
+        font: 14px/1.8 Vazir, Tahoma, Arial, sans-serif
+    }
+
+    main {
+        max-width: 1080px;
+        background: white;
+        margin: 24px auto;
+        padding: 28px 36px;
+        border-radius: 14px;
+        box-shadow: 0 3px 20px #19384a0b
+    }
+
+    header,
+    section,
+    label,
+    aside {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap
+    }
+
+    header {
+        border-bottom: 2px solid #1b4759;
+        padding-bottom: 14px
+    }
+
+    h1,
+    h2 {
+        margin: 0
+    }
+
+    h1 {
+        font-size: 22px
+    }
+
+    h2 {
+        font-size: 17px
+    }
+
+    label {
+        flex: 1;
+        min-width: 190px;
+        margin-inline-start: 20px
+    }
+
+    section {
+        margin: 22px 0 8px
+    }
+
+    section>h2 {
+        margin-inline-end: auto
+    }
+
+    small,
+    footer {
+        color: #537082;
+        font-size: 12px
+    }
+
+    button,
+    select,
+    input,
+    textarea,
+    #text {
+        font: inherit;
+        color: inherit
+    }
+
+    button,
+    select {
+        border: 1px solid #c5d7dc;
+        border-radius: 6px;
+        padding: 4px 9px;
+        background: #fff;
+        cursor: pointer;
+        max-width: 100%
+    }
+
+    button:hover,
+    select:hover {
+        background: #f1f8f9
+    }
+
+    button.primary {
+        color: white;
+        border-color: #00695e;
+        background: #00695e
+    }
+
+    button.primary:hover {
+        background: #005449
+    }
+
+    .scroll {
+        overflow: auto;
+        border-radius: 6px;
+        border: 1px solid #c9d8e0
+    }
+
+    table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        min-width: 735px
+    }
+
+    td,
+    th {
+        padding: 0;
+        border: 1px solid #dce5e9;
+        text-align: center;
+        overflow-wrap: anywhere
+    }
+
+    tr:first-child>* {
+        border-top: 0
+    }
+
+    tr:last-child>td {
+        border-bottom: 0
+    }
+
+    tr>*:first-child {
+        border-right: 0
+    }
+
+    tr>*:last-child {
+        border-left: 0
+    }
+
+    th {
+        padding: 6px 2px;
+        background: #eaf2f6;
+        font-size: 13px
+    }
+
+    td:first-child {
+        background: #f6f9fc;
+        color: #37586c;
+        font-size: 13px
+    }
+
+    input:not([type=checkbox]),
+    textarea {
+        display: block;
+        border: 0;
+        background: transparent;
+        outline: 0;
+        padding: 6px 7px;
+        width: 100%;
+        min-width: 0
+    }
+
+    input:not([type=checkbox]):focus,
+    textarea:focus,
+    #text:focus {
+        outline: 2px solid #14897e;
+        outline-offset: -2px;
+        background: #f7fffc
+    }
+
+    header input {
+        flex: 1;
+        border-bottom: 1px solid #bfd0d8 !important
+    }
+
+    textarea {
+        height: 37px;
+        resize: none;
+        overflow: hidden
+    }
+
+    input[type=checkbox] {
+        accent-color: #00695e;
+        vertical-align: middle;
+        width: 16px;
+        height: 16px;
+        cursor: pointer
+    }
+
+    td button {
+        border: none;
+        color: #963e3e;
+        padding: 1px 8px;
+        font-size: 18px
+    }
+
+    td label {
+        margin: 0;
+        gap: 5px;
+        font-size: 13px;
+        cursor: pointer;
+        min-width: 0
+    }
+
+    td select {
+        width: 100%;
+        border: none
+    }
+
+    #ev tr.off {
+        background: #f7f7f7;
+        color: #88969d
+    }
+
+    #ref {
+        max-width: 260px
+    }
+
+    #text {
+        min-height: 180px;
+        line-height: 2;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        text-align: right;
+        padding: 14px;
+        outline: none
+    }
+
+    .tag {
+        color: #076860;
+        background: #e4f6f1;
+        border-radius: 4px;
+        padding: 0 3px
+    }
+
+    .missing {
+        background: #fae0d4;
+        color: #8b3116
+    }
+
+    footer {
+        margin-top: 16px
+    }
+
+    #msg {
+        color: #046458
+    }
+
+    .paper {
+        min-width: 0
+    }
+
+    .print {
+        display: none
+    }
+
+    aside {
+        margin-top: 8px
+    }
+
+    @media(max-width:760px) {
+        main {
+            margin: 0;
+            padding: 14px;
+            border-radius: 0
+        }
+
+        label {
+            margin: 0
+        }
+
+        h1 {
+            font-size: 18px
+        }
+
+        h2 {
+            font-size: 15px
+        }
+
+        section {
+            gap: 5px
+        }
+    }
+
+    @media print {
+        @page {
+            size: A4;
+            margin: 12mm
+        }
+
+        body,
+        main {
+            background: white;
+            margin: 0;
+            padding: 0;
+            box-shadow: none;
+            font-size: 10pt
+        }
+
+        h1 {
+            font-size: 14pt
+        }
+
+        h2 {
+            font-size: 12pt
+        }
+
+        section {
+            margin: 8pt 0 3pt;
+            break-after: avoid
+        }
+
+        .scroll {
+            overflow: visible
+        }
+
+        table {
+            min-width: 0
+        }
+
+        td,
+        th {
+            font-size: 9pt;
+            padding: 3px
+        }
+
+        tr:not(.paper tr) {
+            break-inside: avoid
+        }
+
+        #text {
+            min-height: 0;
+            padding: 6px
+        }
+
+        .off,
+        button,
+        select,
+        footer,
+        aside,
+        .action,
+        input,
+        textarea,
+        #msg,
+        .empty {
+            display: none !important
+        }
+
+        .print {
+            display: block;
+            text-align: right;
+            white-space: pre-wrap
+        }
+
+        label .print {
+            display: inline
+        }
+
+        .tag {
+            color: inherit;
+            padding: 0;
+            background: none
+        }
+
+        .missing {
+            color: #b00
+        }
+
+        #text {
+            display: block
+        }
+    }
+</style>
+<main>
+    <header>
+        <h1>دادخواست بدوی</h1><label>دادگاه<input aria-label="دادگاه" autocomplete="off"></label><button
+            onclick="window.print()">چاپ / ذخیره PDF</button>
+    </header>
+    <section>
+        <h2>اشخاص</h2><button id="addPerson">＋ شخص</button>
+    </section>
+    <div class="scroll">
+        <table>
+            <colgroup>
+                <col style="width:5%">
+                <col style="width:15%">
+                <col style="width:14%">
+                <col style="width:19%">
+                <col style="width:19%">
+                <col>
+                <col class="action" style="width:5%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>ردیف</th>
+                    <th>سمت</th>
+                    <th>نام</th>
+                    <th>نام خانوادگی</th>
+                    <th>کد ملی / شناسه ملی</th>
+                    <th>مشخصات</th>
+                    <th class="action">حذف</th>
+                </tr>
+            </thead>
+            <tbody id="persons"></tbody>
+        </table>
+    </div>
+    <section>
+        <h2>خواسته‌ها</h2><small>مبالغ به ریال</small><button id="addClaim">＋ خواسته</button>
+    </section>
+    <div class="scroll">
+        <table>
+            <colgroup>
+                <col style="width:5%">
+                <col style="width:27%">
+                <col>
+                <col style="width:16%">
+                <col style="width:16%">
+                <col class="action" style="width:5%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>ردیف</th>
+                    <th>عنوان خواسته</th>
+                    <th>توضیح خواسته</th>
+                    <th>مقوّم به</th>
+                    <th>ارزش منطقه‌ای ملک</th>
+                    <th class="action">حذف</th>
+                </tr>
+            </thead>
+            <tbody id="claims"></tbody>
+        </table>
+    </div><datalist id="titles"></datalist>
+    <section>
+        <h2>دلایل و منضمات</h2><small>تیک دلایل غیرضروری را بردارید تا شماره‌ها اصلاح شوند.</small><button id="addDoc">＋
+            مدرک</button>
+    </section>
+    <div class="scroll">
+        <table>
+            <colgroup>
+                <col style="width:5%">
+                <col style="width:27%">
+                <col>
+                <col style="width:18%">
+                <col style="width:14%">
+                <col style="width:9%">
+                <col class="action" style="width:5%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>ردیف</th>
+                    <th colspan="2">عنوان و توضیح دلیل یا مدرک</th>
+                    <th>شماره مدرک</th>
+                    <th>تاریخ</th>
+                    <th>تعداد فایل</th>
+                    <th class="action">حذف</th>
+                </tr>
+            </thead>
+            <tbody id="ev"></tbody>
+        </table>
+    </div>
+    <section>
+        <h2>شرح دادخواست</h2><span role="status" id="msg"></span><select id="ref"
+            aria-label="درج ارجاع در شرح"></select><button class="primary" id="copy">کپی شرح دادخواست</button>
+    </section>
+    <div class="scroll">
+        <table class="paper">
+            <tr>
+                <td>
+                    <div id="text" contenteditable="true" role="textbox" aria-multiline="true"
+                        aria-label="شرح دادخواست"></div>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <aside><small>برای ارجاع خودکار، مکان‌نما را در متن بگذارید و از «درج ارجاع» استفاده کنید. شماره‌هایی که دستی
+            می‌نویسید ثابت می‌مانند.</small></aside>
+    <footer>فرم آفلاین است و اطلاعات را ذخیره یا ارسال نمی‌کند. پیش از بستن صفحه، خروجی بگیرید. عنوان خواسته و ترتیب
+        نهایی دلایل را با سامانه تطبیق دهید.</footer>
+</main>
+<script>
+    'use strict'; const $ = id => document.getElementById(id), fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), box = $('text'), ref = $('ref'), ev = $('ev'), msg = $('msg'); let seq = 0, range;
+    for (const t of ["ابطال اجرائیه (موضوع اجراییه مالی است)", "ابطال اوراق مشارکت", "ابطال تقسیم نامه", "ابطال ثبت واقعه فوت", "ابطال چک", "ابطال رأی داور (مالی)", "ابطال سند (موضوع سند مالی است)", "ابطال سند (موضوع سند مالی نیست)", "ابطال سند رسمی (موضوع سند ملک است)", "ابطال سهم الشرکه", "ابطال صورت جلسه افزایش سرمایه", "ابطال صورتجلسه مجمع عمومی(مالی)", "ابطال صورتجلسه هیات مدیره(مالی)", "ابطال قبض آب", "ابطال قبض برق", "ابطال قبض تلفن", "ابطال قبض گاز", "ابطال قرارداد (مالی)", "ابطال گزارش اصلاحی", "ابطال مبایعه نامه (مالی)", "ابطال مبایعه نامه (مالی غیرمنقول)", "ابطال وقف نامه", "اثبات ابراء دین", "اثبات حق ارتفاق", "اثبات حق انتفاع", "اثبات شراکت", "اثبات مالکیت (مالی)", "اثبات مالکیت (مالی غیرمنقول)", "اثبات وقفیت", "اثبات وقوع بیع", "اخذ به شفعه", "استرداد ثمن معامله", "استرداد جهیزیه", "استرداد سند (مالی)", "استرداد لاشه چک", "استرداد مال (منقول)", "اصلاح شناسنامه", "اصلاح گواهی حصر وراثت", "اعتراض به تحدید حدود", "اعتراض به ثبت", "اعتراض به عملیات اجرایی(موضوع مواد ۱۴۶ و ۱۴۷ قانون اجرای احکام مدنی )", "اعتراض ثالث اصلی", "اعتراض ثالث به رای داوری (مالی)", "اعسار از پرداخت محکوم به", "اعسار از پرداخت مهریه", "اعسار از پرداخت هزینه دادرسی", "اعسار از هزینه دادرسی", "اعلام بطلان معامله", "الزام به اخذ پایان کار", "الزام به انتقال سهم یا سهام شرکت", "الزام به ایفای تعهد (مالی) مبنی بر", "الزام به پرداخت بهای املاک واقع در طرحهای عمومی", "الزام به تحویل ملک معوض", "الزام به تنظیم سند خودرو", "الزام به تنظیم سند رسمی امتیاز تلفن", "الزام به تنظیم سند رسمی صلح سرقفلی", "الزام به تنظیم سند رسمی قایق", "الزام به تنظیم سند رسمی کشتی", "الزام به تنظیم سند رسمی ملک", "الزام به تنظیم سند رسمی موتورسیکلت", "الزام به تنظیم سند لنج", "الزام به فک رهن", "برداشتن مهر و موم ترکه", "پرداخت حق الوکاله", "تامین خواسته", "تامین دلیل", "تایید اقاله", "تایید رجوع از هبه", "تایید فسخ قرارداد (مالی)", "تحریر ترکه", "تخلیه", "تسلیط ید (وضع ید بر مال غیر منقول / ملک)", "تسلیط ید (وضع ید بر مال منقول)", "تسلیم مبیع ( تحویل مورد معامله ) مالی غیرمنقول", "تسلیم مبیع (تحویل مورد معامله) مالی منقول", "تسلیم و تحویل مورد اجاره (مالی غیرمنقول)", "تسلیم و تحویل مورد اجاره (مالی منقول)", "تعدیل اجاره بها", "تعدیل تقسیط محکوم به", "تعدیل تقسیط مهریه", "تعدیل نفقه", "تغییر نام", "تنفیذ صلح نامه (اموال منقول)", "تنفیذ قرارداد مالی غیرمنقول", "تنفیذ قرارداد مالی منقول", "جبران خسارت ناشی از اشتباه یا تقصیر قضات", "خلع ید", "درخواست پرداخت دیه از بیت المال", "درخواست سازش", "درخواست صدور اجرائیه نسبت به چک بلامحل", "درخواست صدور حکم رشد", "دستور موقت", "رد ترکه", "رفع تصرف عدوانی", "رفع مزاحمت", "رفع ممانعت از حق", "سایر دعاوی غیرمالی", "سایر دعاوی مالی غیرمنقول", "سایر دعاوی مالی منقول", "صدورحکم بر تملک به نفع ستاد اجرایی فرمان حضرت امام خمینی (ره)", "گواهی حصر وراثت", "مطالبه اجرت المثل اموال", "مطالبه اجور معوقه", "مطالبه ارز خارجی", "مطالبه ارش", "مطالبه بهای ثمنیه اعیانی ترکه غیرمنقول", "مطالبه بهای نسق زارعانه", "مطالبه حق الوکاله به درخواست وکیل", "مطالبه خسارات دادرسی", "مطالبه خسارت", "مطالبه خسارت تاخیر تادیه", "مطالبه خسارت تاخیر تادیه همزمان با خواسته اصلی", "مطالبه خسارت حق‌الوکاله درخواست صدور اجرائیه چک", "مطالبه دیه", "مطالبه سهم الارث", "مطالبه سهم الشرکه", "مطالبه مابه التفاوت اجاره بها", "مطالبه مهر المتعه", "مطالبه مهر المثل", "مطالبه مهریه", "مطالبه نفقه", "مطالبه وجه بابت …", "مطالبه وجه چک", "مطالبه وجه سفته", "مهر و موم ترکه", "نزع اشجار"]) $('titles').append(new Option(t, t));
+    const roles = ['خواهان', 'خوانده', 'مطلع / گواه'];
+    function field(r, tag, name, span = 1) { let c = r.insertCell(), x = document.createElement(tag); c.colSpan = span; c.append(x); x.setAttribute('aria-label', name); x.autocomplete = 'off'; if (tag === 'textarea') { x.rows = 1; x.oninput = () => { x.style.height = 'auto'; x.style.height = Math.max(37, x.scrollHeight) + 'px' } } return x }
+    function del(r) { let b = field(r, 'button', 'حذف ردیف'); b.parentElement.className = 'action'; b.textContent = '×'; b.title = 'حذف ردیف'; b.onclick = () => { if (([...r.querySelectorAll('input,textarea')].some(x => x.value) || box.querySelector(`[data-target="${r.id}"]`)) && !confirm('این ردیف حذف شود؟')) return; r.remove(); update() } }
+    function newrow(body) { let r = $(body).insertRow(); r.id = 'entry' + (++seq); r.insertCell(); return r }
+    function person(role) { let r = newrow('persons'), x = field(r, 'select', 'سمت'); for (let s of roles) x.add(new Option(s, s)); x.value = role; x.onchange = update; for (let s of ['نام', 'نام خانوادگی', 'کد ملی یا شناسه ملی', 'مشخصات']) field(r, 'input', s); del(r); update() }
+    function claim() { let r = newrow('claims'), x = field(r, 'input', 'عنوان خواسته'); x.setAttribute('list', 'titles'); x.placeholder = 'انتخاب یا تایپ عنوان'; field(r, 'textarea', 'توضیح خواسته'); field(r, 'input', 'مقوّم به'); field(r, 'input', 'ارزش منطقه‌ای ملک'); del(r); update() }
+    function doc() { let r = newrow('ev'); field(r, 'textarea', 'عنوان مدرک', 2).addEventListener('input', update); for (const t of ['شماره مدرک', 'تاریخ', 'تعداد فایل']) field(r, 'input', t); del(r); update() }
+    function reason(s) { let r = newrow('ev'), l = field(r, 'label', s), x = document.createElement('input'); x.type = 'checkbox'; x.checked = true; l.append(x, s); let y = field(r, 'textarea', 'توضیح ' + s, 4); r.insertCell().className = 'action'; x.onchange = () => { y.disabled = !x.checked; r.classList.toggle('off', !x.checked); update() } }
+    function renumber() { for (let el of box.querySelectorAll('.tag')) { let r = $(el.dataset.target), n = r?.cells[0].textContent; el.textContent = n ? 'ردیف ' + n : '[ارجاع حذف‌شده]'; el.classList.toggle('missing', !n) } }
+    function update() { let counts = {}, i = 0; for (let r of $('persons').rows) { let k = r.querySelector('select').value; counts[k] = (counts[k] || 0) + 1; r.cells[0].textContent = fa(counts[k]) } for (let r of $('claims').rows) r.cells[0].textContent = fa(++i); i = 0; ref.replaceChildren(new Option('درج ارجاع به دلیل یا مدرک', '')); for (let r of ev.rows) { let on = !r.classList.contains('off'); r.cells[0].textContent = on ? fa(++i) : ''; if (on) { let name = r.querySelector('label')?.textContent || r.querySelector('textarea').value || 'مدرک'; ref.add(new Option('ردیف ' + fa(i) + ' ـ ' + name.slice(0, 65), r.id)) } } renumber(); msg.textContent = '' }
+    document.addEventListener('selectionchange', () => { let s = getSelection(); if (s.rangeCount && box.contains(s.getRangeAt(0).commonAncestorContainer)) range = s.getRangeAt(0).cloneRange() });
+    ref.onchange = () => { if (!ref.value) return; let id = ref.value; ref.selectedIndex = 0; let r = range; if (!r || !box.contains(r.commonAncestorContainer)) { r = document.createRange(); r.selectNodeContents(box); r.collapse(false) } let el = document.createElement('span'); el.contentEditable = 'false'; el.className = 'tag'; el.dataset.target = id; r.deleteContents(); r.insertNode(el); r.setStartAfter(el); r.collapse(true); renumber(); box.focus(); getSelection().removeAllRanges(); getSelection().addRange(r); range = r.cloneRange() };
+    box.onpaste = e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')) }; box.ondrop = e => e.preventDefault(); box.oninput = () => { msg.textContent = '' };
+    $('copy').onclick = async () => { let t = box.innerText; if (!t.trim()) { msg.textContent = 'شرح را وارد کنید.'; return } if (box.querySelector('.missing')) { msg.textContent = 'ارجاع حذف‌شده را اصلاح کنید.'; return } try { await navigator.clipboard.writeText(t); msg.textContent = 'کپی شد.' } catch { let temp = document.createElement('textarea'); temp.value = t; document.body.append(temp); temp.select(); let ok = false; try { ok = document.execCommand('copy') } catch { } temp.remove(); if (!ok) { box.focus(); getSelection().selectAllChildren(box) } msg.textContent = ok ? 'کپی شد.' : 'متن انتخاب شد؛ Ctrl+C بزنید.' } };
+    $('addPerson').onclick = () => person('خوانده'); $('addClaim').onclick = claim; $('addDoc').onclick = doc;
+    roles.forEach(person); claim();['درخواست استعلام', 'سایر دلایل و مستندات', 'شماره پرونده استنادی', 'شهادت شهود و مطلعین', 'تحقیقات محلی', 'معاینه محلی', 'درخواست جلب نظر کارشناس'].forEach(reason); doc();
+    window.onbeforeprint = () => { for (let x of document.querySelectorAll('main input:not([type=checkbox]),textarea,td select')) { let p = document.createElement('span'); p.className = 'print'; p.textContent = x.value; x.after(p) } for (let r of document.querySelectorAll('#persons tr,#claims tr')) r.classList.toggle('empty', ![...r.querySelectorAll('input,textarea')].some(x => x.value)) }; window.onafterprint = () => document.querySelectorAll('.print').forEach(p => p.remove());
+</script>
+
+</html>
