@@ -30,7 +30,12 @@ async def test():
             start=await call('inspect_case')
             assert start['refs']['d1']==8
             d['reasons'][0]['on']=False
-            changed=await call('update_draft', revision=start['revision'], changes={'reasons':d['reasons']})
+            assert (await call('read_section',section='stage'))['stage']=='بدوی'
+            invalid=await client.call_tool('update_draft',{'revision':start['revision'],'changes':{'stage':'unknown'}})
+            assert invalid.isError
+            d['stage']='تجدیدنظر'
+            changed=await call('update_draft', revision=start['revision'], changes={'reasons':d['reasons'],'stage':d['stage']})
+            assert (await call('read_section',section='stage'))['stage']==d['stage']
             body=await call('read_section',section='body',operator=True)
             assert body['body']=='مدرک ردیف ۷'
             stale=await client.call_tool('update_draft',{'revision':'old','changes':{'court':'wrong'}})

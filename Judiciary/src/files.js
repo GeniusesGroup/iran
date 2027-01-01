@@ -207,7 +207,7 @@ function fileCell(cell, a) {
         () => {
           if (confirm('این تصویر حذف شود؟')) {
             a.files.splice(i, 1);
-            delete assets[k];
+            releaseImage(k);
             changed();
             render();
           }

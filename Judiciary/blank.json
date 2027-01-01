@@ -1,8 +1,10 @@
 {
   "schema": "dadform/1",
+  "stage": "بدوی",
   "court": "",
   "people": [
     {
+      "id": "p1",
       "role": "خواهان",
       "kind": "person",
       "name": "",
@@ -11,6 +13,7 @@
       "details": ""
     },
     {
+      "id": "p2",
       "role": "خوانده",
       "kind": "person",
       "name": "",
@@ -21,6 +24,7 @@
   ],
   "claims": [
     {
+      "id": "c1",
       "title": "",
       "detail": "",
       "amount": "",

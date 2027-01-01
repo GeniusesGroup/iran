@@ -3,6 +3,7 @@
     "Claim": {
       "additionalProperties": false,
       "properties": {
+        "id": {"type":"string", "pattern":"^[-a-zA-Z0-9_]{1,70}$"},
         "title": {
           "title": "Title",
           "type": "string"
@@ -71,6 +72,7 @@
     "Party": {
       "additionalProperties": false,
       "properties": {
+        "id": {"type":"string", "pattern":"^[-a-zA-Z0-9_]{1,70}$"},
         "role": {
           "enum": [
             "خواهان",
@@ -155,6 +157,11 @@
       "const": "dadform/1",
       "title": "Schema",
       "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": ["بدوی", "واخواهی", "تجدیدنظر", "فرجام‌خواهی", "اعاده دادرسی", "اعتراض شخص ثالث"],
+      "default": "بدوی"
     },
     "court": {
       "title": "Court",

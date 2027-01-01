@@ -5,7 +5,8 @@ const box = $('text'),
   ref = $('ref'),
   roles = ['خواهان', 'خوانده', 'وکیل', 'نماینده قانونی', 'مطلع / گواه'];
 const template = document.documentElement.cloneNode(true);
-for (const id of ['snapshot', 'assets', 'case-data', 'state'])
+const stages = [...$('stage').options].map((o) => o.value);
+for (const id of ['snapshot', 'assets', 'history-data', 'case-data', 'state'])
   template.querySelector('#' + id).replaceChildren();
 const state = JSON.parse($('state').textContent);
 let data,
@@ -39,6 +40,7 @@ function say(s, error = false, wait = 4500) {
 }
 function changed() {
   dirty = true;
+  $('draftStatus').textContent = 'تغییرات ذخیره‌نشده';
 }
 function saveBlob(name, content, type = 'application/octet-stream') {
   const url = URL.createObjectURL(new Blob([content], { type })),
@@ -81,27 +83,44 @@ function validate(d) {
     !['people', 'claims', 'reasons', 'docs'].every((k) => Array.isArray(d[k]) && d[k].length <= 1000)
   )
     fail();
+  function only(row, fields) {
+    if (!row || Object.keys(row).some(k => !fields.includes(k))) fail();
+  }
+  only(d, ['schema','stage','court','people','claims','reasons','docs','body']);
+  if (!Object.hasOwn(d, 'stage')) d.stage = 'بدوی';
+  if (!stages.includes(d.stage)) fail();
   strings(d, ['court', 'body']);
+  for (const x of [...d.people, ...d.claims]) {
+    if (!Object.hasOwn(x, 'id')) x.id = uid();
+    id(x.id);
+  }
   for (const p of d.people) {
+    only(p, ['id','role','kind','name','family','nationalId','details']);
     strings(p, ['name', 'family', 'nationalId', 'details']);
     if (!roles.includes(p.role) || !['person', 'org'].includes(p.kind)) fail();
     if (p.kind === 'org' && p.family) fail();
   }
-  for (const c of d.claims) strings(c, ['title', 'detail', 'amount', 'property']);
+  for (const c of d.claims) {
+    only(c, ['id','title','detail','amount','property']);
+    strings(c, ['title', 'detail', 'amount', 'property']);
+  }
   for (const r of d.reasons) {
+    only(r, ['id','title','detail','on']);
     strings(r, ['title', 'detail']);
     id(r.id);
     if (typeof r.on !== 'boolean') fail();
   }
   for (const a of d.docs) {
+    only(a, ['id','title','number','date','files']);
     strings(a, ['title', 'number', 'date']);
     id(a.id);
     if (!Array.isArray(a.files)) fail();
     a.files.forEach(id);
   }
+  if (d.docs.flatMap(a => a.files).length > MAX_PAGES) fail();
   return d;
 }
-const person = (role, kind) => ({ role, kind, name: '', family: '', nationalId: '', details: '' });
+const person = (role, kind) => ({ id: uid(), role, kind, name: '', family: '', nationalId: '', details: '' });
 function resize(t) {
   t.style.height = 'auto';
   t.style.height = Math.max(42, t.scrollHeight) + 'px';
@@ -132,7 +151,7 @@ function remove(r, list, o) {
       () => {
         if (busy) return;
         if (!confirm('این ردیف' + (o.files?.length ? ' و پیوست‌های آن' : '') + ' حذف شود؟')) return;
-        for (const id of o.files || []) delete assets[id];
+        for (const id of o.files || []) releaseImage(id);
         list.splice(list.indexOf(o), 1);
         changed();
         render();
@@ -256,7 +275,7 @@ for (let role of roles) {
 }
 $('addPerson').onclick = () => $('personDialog').showModal();
 $('addClaim').onclick = () => {
-  data.claims.push({ title: '', detail: '', amount: '', property: '' });
+  data.claims.push({ id: uid(), title: '', detail: '', amount: '', property: '' });
   changed();
   render();
   $('claims').lastChild.querySelector('input').focus();
@@ -272,6 +291,12 @@ $('allReasons').onclick = () => {
   for (let a of data.reasons) a.on = on;
   changed();
   render();
+};
+$('stage').onchange = () => {
+  data.stage = $('stage').value;
+  document.title = 'دادفُرم | دادخواست ' + data.stage;
+  $('stageNote').hidden = data.stage === 'بدوی';
+  changed();
 };
 $('court').oninput = () => {
   data.court = $('court').value;

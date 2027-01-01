@@ -5,7 +5,7 @@ function caseData() {
 function snapshot() {
   const root = $('snapshot'),
     header = el('header');
-  header.append(el('h1', 'دادخواست بدوی'), el('strong', data.court));
+  header.append(el('h1', 'دادخواست ' + data.stage), el('strong', data.court));
   root.replaceChildren(header);
   let index = 0;
   function section(title) {
@@ -118,6 +118,9 @@ function mode(readonly) {
 function load(d, html = '') {
   data = validate(d);
   range = null;
+  $('stage').value = data.stage;
+  $('stageNote').hidden = data.stage === 'بدوی';
+  document.title = 'دادفُرم | دادخواست ' + data.stage;
   $('court').value = d.court;
   plainBody(d.body);
   if (html) {
@@ -138,21 +141,26 @@ $('pdf').onclick = () => {
   if (validRefs()) window.print();
 };
 window.onbeforeprint = snapshot;
-$('save').onclick = () => {
-  if (busy) return;
+function downloadHTML(clean = false) {
   snapshot();
   const doc = template.cloneNode(true),
     get = (k) => doc.querySelector('#' + k);
   get('snapshot').replaceChildren(...[...$('snapshot').childNodes].map((n) => n.cloneNode(true)));
-  const rich = el('div');
-  rich.append(safeRich(box));
-  get('state').textContent = json({ ...state, view: true, rich: rich.innerHTML });
+  doc.querySelector('title').textContent = document.title;
+  get('state').textContent = json({ ...state, view: true, rich: currentRich() });
   get('case-data').textContent = json(caseData());
-  get('assets').textContent = json(assets);
-  saveBlob('DadForm-Case.html', '<!doctype html>\n' + doc.outerHTML, 'text/html;charset=utf-8');
-  dirty = false;
+  get('history-data').textContent = clean ? '[]' : json(versions);
+  get('assets').textContent = json(collectImages(clean ? [data] : [...versions.map(v => v.data), data], assets));
+  const name = clean ? 'DadForm-Current' : 'DadForm-v' + versions.length + '-' + versions.at(-1).id.slice(1,9);
+  saveBlob(name + '.html', '<!doctype html>\n' + doc.outerHTML, 'text/html;charset=utf-8');
+  if (!clean) {
+    dirty = false;
+    $('draftStatus').textContent = '';
+    drawLog();
+  }
   say('درخواست دانلود ارسال شد. پیش از بستن، فایل ذخیره‌شده را بررسی کنید.');
-};
+}
+$('save').onclick = () => saveRevision();
 $('saveJson').onclick = () => saveBlob('case.json', json(caseData()), 'application/json');
 async function readAgent(f) {
   if (!/\.zip$/i.test(f.name)) {
@@ -197,12 +205,14 @@ $('loadJson').onclick = () =>
     const [d, pool] = await readAgent(f);
     if (
       !confirm(
-        'فرم فعلی جایگزین شود؟ قالب‌بندی قبلی و فایل‌هایی که در دادهٔ جدید شناسه ندارند حذف می‌شوند.',
+        'ورود دادهٔ جدید، تاریخچه و قالب‌بندی فعلی را پاک می‌کند. ابتدا HTML را ذخیره کنید. برای همکاری از «ادغام» استفاده کنید. ادامه می‌دهید؟',
       )
     )
       return;
     const next = Object.create(null);
     for (let a of d.docs) for (let k of a.files) if (Object.hasOwn(pool, k)) next[k] = pool[k];
+    versions = [];
+    drawLog();
     assets = next;
     $('settings').close();
     view = false;
@@ -309,6 +319,7 @@ window.DadForm = Object.freeze({
 });
 titles();
 load(JSON.parse($('case-data').textContent), state.rich);
+drawLog();
 document.fonts.ready.then(() => {
   if (!view) document.querySelectorAll('td textarea').forEach(resize);
 });

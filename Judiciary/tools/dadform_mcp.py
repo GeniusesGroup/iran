@@ -16,7 +16,7 @@ BASE = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ['DADFORM_DIR']).resolve(strict=True)
 SOURCE, DRAFT = ROOT / 'case.json', ROOT / 'draft.json'
 ROLES = ['خواهان', 'خوانده', 'وکیل', 'نماینده قانونی', 'مطلع / گواه']
-Section = Literal['court', 'people', 'claims', 'reasons', 'docs', 'body']
+Section = Literal['stage', 'court', 'people', 'claims', 'reasons', 'docs', 'body']
 Key = Annotated[str, StringConstraints(pattern='^[-a-zA-Z0-9_]{1,70}$')]
 REF = re.compile(r'\[\[([-a-zA-Z0-9_]{1,70})\]\]')
 server = FastMCP('DadForm', log_level='ERROR')
@@ -27,6 +27,7 @@ class Strict(BaseModel):
 
 
 class Party(Strict):
+    id: Key | None = None
     role: Literal['خواهان','خوانده','وکیل','نماینده قانونی','مطلع / گواه']
     kind: Literal['person','org']
     name: str
@@ -36,6 +37,7 @@ class Party(Strict):
 
 
 class Claim(Strict):
+    id: Key | None = None
     title: str
     detail: str
     amount: str
@@ -59,6 +61,7 @@ class Document(Strict):
 
 class Case(Strict):
     version: Literal['dadform/1'] = Field(alias='schema')
+    stage: Literal['بدوی','واخواهی','تجدیدنظر','فرجام‌خواهی','اعاده دادرسی','اعتراض شخص ثالث'] = 'بدوی'
     court: str
     people: list[Party]
     claims: list[Claim]
@@ -74,13 +77,17 @@ def validate(data):
         raise ValueError('Invalid fields: '+str([e['loc'] for e in exc.errors()][:10])) from None
     if any(len(group)>1000 for group in [case.people,case.claims,case.reasons,case.docs]):
         raise ValueError('Too many rows')
+    if any('id' in row.model_fields_set and row.id is None for row in case.people+case.claims):
+        raise ValueError('Omit missing IDs rather than using null')
+    if sum(len(d.files) for d in case.docs)>120:
+        raise ValueError('Too many images')
     if any(p.kind=='org' and p.family for p in case.people):
         raise ValueError('Use name only for an organization')
-    ids = [x.id for x in case.reasons+case.docs] + [f for d in case.docs for f in d.files]
+    ids = [x.id for x in case.people+case.claims+case.reasons+case.docs if x.id] + [f for d in case.docs for f in d.files]
     if len(ids)!=len(set(ids)):
         raise ValueError('Duplicate ID')
     case.people.sort(key=lambda p:ROLES.index(p.role))
-    return case.model_dump(by_alias=True)
+    return case.model_dump(by_alias=True, exclude_none=True)
 
 
 def read():
