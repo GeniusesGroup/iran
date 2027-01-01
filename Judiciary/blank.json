@@ -1,6 +1,9 @@
 {
   "schema": "dadform/1",
+  "formType": "دادخواست",
   "stage": "بدوی",
+  "province": "",
+  "county": "",
   "court": "",
   "people": [
     {
@@ -84,5 +87,5 @@
       "files": []
     }
   ],
-  "body": ""
+  "body": "به نام خالق زیبایی‌ها\nریاست محترم \n\nبا تشکر"
 }

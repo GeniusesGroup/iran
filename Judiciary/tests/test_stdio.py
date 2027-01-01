@@ -44,6 +44,20 @@ async def test():
             with zipfile.ZipFile(root/saved['file']) as z:
                 assert json.loads(z.read('case.json'))==d
                 assert z.read('files/f1.jpg')==(root/'files/f1.jpg').read_bytes()
+            changes={'formType':'شکواییه','province':'تهران','county':'حوزهٔ نمونه','stage':'بدوی'}
+            invalid=await client.call_tool('update_draft',{'revision':changed['revision'],'changes':changes})
+            assert invalid.isError
+            for party,role in zip(d['people'],['شاکی','مشتکی‌عنه']): party['role']=role
+            changes['people']=d['people']
+            changed=await call('update_draft',revision=changed['revision'],changes=changes)
+            for key in changes:
+                assert (await call('read_section',section=key))[key]==changes[key]
+            assert 'review:شاکی' in changed['issues']
+            invalid=await client.call_tool('update_draft',{'revision':changed['revision'],'changes':{'claims':[dict(d['claims'][0],amount='10')]}})
+            assert invalid.isError
+            saved=await call('package_draft',revision=changed['revision'])
+            with zipfile.ZipFile(root/saved['file']) as z:
+                assert json.loads(z.read('case.json'))==d|changes
             assert json.loads(src.read_text(encoding='utf8'))['reasons'][0]['on']
             print('MCP OK')
 

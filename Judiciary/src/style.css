@@ -529,7 +529,27 @@ pre {
     padding: 5px;
   }
 }
-#stage {font-size: .86em; padding: 3px 12px;}
+.bar {position:relative}
+.menu summary {list-style:none;cursor:pointer;padding:7px 12px;border:1px solid #ffffff50;border-radius:9px}
+.menu[open] summary,.menu summary:hover {background:#ffffff1a}
+.menu>div {position:absolute;left:16px;top:calc(100% - 4px);width:min(275px,92vw);max-height:72vh;overflow:auto;background:white;color:var(--ink);padding:8px;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 34px #103f4033}
+.menu button {display:block;text-align:right;width:100%;padding:10px;color:var(--ink);background:white;border:0}
+.menu button:hover {background:#eef9f3}
+.menu #save {background:#dbf5e9;color:#104e40;font-weight:700}
+[role=tablist] {display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+[role=tab][aria-selected=true] {color:white;background:var(--green)}
+.meta {gap:12px;align-items:stretch}
+.meta label {flex:1 1 145px;min-width:0;display:grid;grid-template-rows:auto 42px;gap:3px}
+.meta label:nth-child(3),.meta label:last-child {flex-grow:1.55}
+.meta input,.meta select {font-weight:400;font-size:14px;width:100%;min-width:0;padding:6px}
+.copyName:hover {background:#e2f6ef;cursor:text}
+#claimTable.complaint :is(col,th,td):nth-child(4),#claimTable.complaint :is(col,th,td):nth-child(5) {display:none}
+@media (max-width:600px) {
+  .menu summary {font-size:12px;padding:5px 6px}
+  .meta label {flex:1 1 42%}
+  .meta label:nth-child(3) {flex-basis:100%}
+  .menu>div {left:8px}
+}
 #historyPanel {border-top: 3px solid #97ccbb;}
 #log {max-height: 370px;overflow:auto;}
 .entry, #projectList > div {padding: 10px 4px; border-top: 1px solid var(--line); overflow-wrap:anywhere;}

@@ -16,7 +16,8 @@ BASE = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ['DADFORM_DIR']).resolve(strict=True)
 SOURCE, DRAFT = ROOT / 'case.json', ROOT / 'draft.json'
 ROLES = ['خواهان', 'خوانده', 'وکیل', 'نماینده قانونی', 'مطلع / گواه']
-Section = Literal['stage', 'court', 'people', 'claims', 'reasons', 'docs', 'body']
+COMPLAINT_ROLES = ['شاکی','مشتکی‌عنه',*ROLES[2:]]
+Section = Literal['formType','stage','province','county','court','people','claims','reasons','docs','body']
 Key = Annotated[str, StringConstraints(pattern='^[-a-zA-Z0-9_]{1,70}$')]
 REF = re.compile(r'\[\[([-a-zA-Z0-9_]{1,70})\]\]')
 server = FastMCP('DadForm', log_level='ERROR')
@@ -28,7 +29,7 @@ class Strict(BaseModel):
 
 class Party(Strict):
     id: Key | None = None
-    role: Literal['خواهان','خوانده','وکیل','نماینده قانونی','مطلع / گواه']
+    role: Literal['خواهان','خوانده','شاکی','مشتکی‌عنه','وکیل','نماینده قانونی','مطلع / گواه']
     kind: Literal['person','org']
     name: str
     family: str
@@ -62,6 +63,9 @@ class Document(Strict):
 class Case(Strict):
     version: Literal['dadform/1'] = Field(alias='schema')
     stage: Literal['بدوی','واخواهی','تجدیدنظر','فرجام‌خواهی','اعاده دادرسی','اعتراض شخص ثالث'] = 'بدوی'
+    formType: Literal['دادخواست','شکواییه'] = 'دادخواست'
+    province: str = ''
+    county: str = ''
     court: str
     people: list[Party]
     claims: list[Claim]
@@ -86,7 +90,13 @@ def validate(data):
     ids = [x.id for x in case.people+case.claims+case.reasons+case.docs if x.id] + [f for d in case.docs for f in d.files]
     if len(ids)!=len(set(ids)):
         raise ValueError('Duplicate ID')
-    case.people.sort(key=lambda p:ROLES.index(p.role))
+    complaint = case.formType == 'شکواییه'
+    order = COMPLAINT_ROLES if complaint else ROLES
+    if any(p.role not in order for p in case.people):
+        raise ValueError('Check roles against formType')
+    if complaint and (case.stage != 'بدوی' or any(c.amount or c.property for c in case.claims)):
+        raise ValueError('Complaint: leave civil valuations empty and stage at default')
+    case.people.sort(key=lambda p:order.index(p.role))
     return case.model_dump(by_alias=True, exclude_none=True)
 
 
@@ -117,9 +127,12 @@ def refs(d):
 
 def audit(d):
     issues=[]
-    for field in ['court','body']:
+    roles = COMPLAINT_ROLES if d['formType']=='شکواییه' else ROLES
+    for field in ['court','province','county','body']:
         if not d[field].strip(): issues.append('empty:'+field)
-    for role in ROLES[:2]:
+    if d['body']==json.loads((BASE/'blank.json').read_text(encoding='utf8'))['body']:
+        issues.append('review:template_only')
+    for role in roles[:2]:
         if not any(p['role']==role and p['name'].strip() for p in d['people']):issues.append('review:'+role)
     for i,p in enumerate(d['people']):
         if not p['name'].strip() or not p['nationalId'].strip():issues.append(f'review:people[{i}]')
@@ -127,6 +140,7 @@ def audit(d):
     if not d['claims']:issues.append('empty:claims')
     for i,c in enumerate(d['claims']):
         if not c['title'].strip():issues.append(f'empty:claims[{i}].title')
+        if d['formType']=='شکواییه' and not c['detail'].strip():issues.append(f'review:claims[{i}].detail')
     mapping=refs(d)
     for k in REF.findall(d['body']):
         if k not in mapping:issues.append('unresolved:'+k)

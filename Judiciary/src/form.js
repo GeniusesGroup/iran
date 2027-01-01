@@ -3,8 +3,35 @@ const $ = (id) => document.getElementById(id),
   fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 const box = $('text'),
   ref = $('ref'),
-  roles = ['خواهان', 'خوانده', 'وکیل', 'نماینده قانونی', 'مطلع / گواه'];
+  roles = ['خواهان', 'خوانده', 'وکیل', 'نماینده قانونی', 'مطلع / گواه'],
+  complaintRoles = ['شاکی', 'مشتکی‌عنه', ...roles.slice(2)];
+const places = @@PLACES@@, offences = @@OFFENCES@@, scaffold = @@SCAFFOLD@@;
+const criminal = d => d.formType === 'شکواییه';
+const caseRoles = d => criminal(d) ? complaintRoles : roles;
+const caption = () => criminal(data) ? data.formType : data.formType + ' ' + data.stage;
+const courts = ['دادگاه عمومی حقوقی','دادگاه عمومی بخش','دادگاه صلح','دادگاه خانواده','دادگاه تجدیدنظر استان','دیوان عالی کشور','دیوان عدالت اداری','دادسرای عمومی و انقلاب','دادگاه کیفری یک','دادگاه کیفری دو','دادگاه انقلاب','دادگاه اطفال و نوجوانان','دادسرای نظامی','دادگاه نظامی یک','دادگاه نظامی دو'];
 const template = document.documentElement.cloneNode(true);
+for (const name of Object.keys(places)) $('province').add(new Option(name,name));
+$('courts').replaceChildren(...courts.map(c => new Option(c,c)));
+function locationList() {
+  const items = Object.hasOwn(places,data.province) ? places[data.province] : [];
+  $('counties').replaceChildren(...items.map(c => new Option(c,c)));
+}
+function headings() {
+  const crime = criminal(data);
+  document.title = 'دادفُرم | ' + caption();
+  $('stageField').hidden = crime;
+  $('stageNote').hidden = !crime && data.stage === 'بدوی';
+  $('stageNote').textContent = crime ? 'تاریخ و محل وقوع، شرح رفتار و دلایل را بازبینی کنید. عنوان‌ها پیشنهادی‌اند.' : 'مرحله فقط عنوان را تغییر می‌دهد. سمت‌ها، مهلت و مرجع صالح را جداگانه بررسی کنید.';
+  $('bodyLabel').textContent = box.ariaLabel = 'شرح ' + data.formType;
+  $('claimLabel').textContent = crime ? 'موضوع‌های شکایت' : 'خواسته‌ها';
+  $('moneyHint').hidden = crime;
+  $('titleLabel').textContent = crime ? 'موضوع شکایت' : 'عنوان خواسته';
+  $('detailLabel').textContent = crime ? 'شرح، زمان و محل وقوع' : 'توضیح خواسته';
+  $('addClaim').textContent = crime ? '＋ افزودن موضوع' : '＋ افزودن خواسته';
+  $('claimTable').classList.toggle('complaint',crime);
+  titles();
+}
 const stages = [...$('stage').options].map((o) => o.value);
 for (const id of ['snapshot', 'assets', 'history-data', 'case-data', 'state'])
   template.querySelector('#' + id).replaceChildren();
@@ -86,10 +113,12 @@ function validate(d) {
   function only(row, fields) {
     if (!row || Object.keys(row).some(k => !fields.includes(k))) fail();
   }
-  only(d, ['schema','stage','court','people','claims','reasons','docs','body']);
-  if (!Object.hasOwn(d, 'stage')) d.stage = 'بدوی';
-  if (!stages.includes(d.stage)) fail();
-  strings(d, ['court', 'body']);
+  only(d, ['schema','formType','stage','province','county','court','people','claims','reasons','docs','body']);
+  for (const [key,v] of Object.entries({formType:'دادخواست',stage:'بدوی',province:'',county:''}))
+    if (!Object.hasOwn(d,key)) d[key]=v;
+  if (!['دادخواست','شکواییه'].includes(d.formType) || !stages.includes(d.stage)) fail();
+  if (criminal(d) && d.stage !== 'بدوی') fail();
+  strings(d, ['court', 'body','province','county']);
   for (const x of [...d.people, ...d.claims]) {
     if (!Object.hasOwn(x, 'id')) x.id = uid();
     id(x.id);
@@ -97,12 +126,13 @@ function validate(d) {
   for (const p of d.people) {
     only(p, ['id','role','kind','name','family','nationalId','details']);
     strings(p, ['name', 'family', 'nationalId', 'details']);
-    if (!roles.includes(p.role) || !['person', 'org'].includes(p.kind)) fail();
+    if (!caseRoles(d).includes(p.role) || !['person', 'org'].includes(p.kind)) fail();
     if (p.kind === 'org' && p.family) fail();
   }
   for (const c of d.claims) {
     only(c, ['id','title','detail','amount','property']);
     strings(c, ['title', 'detail', 'amount', 'property']);
+    if (criminal(d) && (c.amount || c.property)) throw Error('ستون‌های تقویم دادخواست برای شکواییه باید خالی باشند.');
   }
   for (const r of d.reasons) {
     only(r, ['id','title','detail','on']);
@@ -133,6 +163,7 @@ function field(row, o, k, label, area = false, span = 1) {
   x.autocomplete = 'off';
   if (area) x.rows = 1;
   x.value = o[k];
+  if (k === 'name' || k === 'family') x.ondblclick = () => x.select();
   c.append(x);
   x.oninput = () => {
     o[k] = x.value;
@@ -167,7 +198,8 @@ function row(id, n) {
 }
 function render() {
   for (let id of ['people', 'claims', 'reasons', 'docs']) $(id).replaceChildren();
-  data.people.sort((a, b) => roles.indexOf(a.role) - roles.indexOf(b.role));
+  const order = caseRoles(data);
+  data.people.sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
   let last, n;
   for (const p of data.people) {
     const group = last !== p.role;
@@ -191,10 +223,10 @@ function render() {
   $('peopleCount').textContent = fa(data.people.length) + ' ردیف';
   data.claims.forEach((c, i) => {
     let r = row('claims', i + 1),
-      x = field(r, c, 'title', 'عنوان خواسته');
+      x = field(r, c, 'title', $('titleLabel').textContent);
     x.setAttribute('list', 'titles');
     x.placeholder = 'انتخاب یا تایپ عنوان';
-    field(r, c, 'detail', 'توضیح خواسته', true);
+    field(r, c, 'detail', $('detailLabel').textContent, true);
     field(r, c, 'amount', 'مقوّم به');
     field(r, c, 'property', 'ارزش منطقه‌ای ملک');
     remove(r, data.claims, c);
@@ -253,7 +285,9 @@ function update() {
   $('zip').disabled = !files.length;
   renumber();
 }
-for (let role of roles) {
+function personMenu() {
+  $('kinds').replaceChildren();
+  for (let role of caseRoles(data)) {
   let line = el('div');
   line.append(el('strong', role));
   for (const kind of ['person', 'org'])
@@ -272,8 +306,9 @@ for (let role of roles) {
       ),
     );
   $('kinds').append(line);
+  }
 }
-$('addPerson').onclick = () => $('personDialog').showModal();
+$('addPerson').onclick = () => {personMenu(); $('personDialog').showModal();};
 $('addClaim').onclick = () => {
   data.claims.push({ id: uid(), title: '', detail: '', amount: '', property: '' });
   changed();
@@ -294,10 +329,38 @@ $('allReasons').onclick = () => {
 };
 $('stage').onchange = () => {
   data.stage = $('stage').value;
-  document.title = 'دادفُرم | دادخواست ' + data.stage;
-  $('stageNote').hidden = data.stage === 'بدوی';
+  headings();
   changed();
 };
+$('formType').onchange = () => {
+  const next = $('formType').value;
+  if (next === data.formType) return;
+  if (data.claims.some(c => c.amount || c.property)) {
+    $('formType').value = data.formType;
+    return alert('برای جلوگیری از پنهان شدن مبالغ، ابتدا یک نسخه ذخیره و ستون‌های تقویم دادخواست را خالی کنید.');
+  }
+  const populated = data.people.some(p => p.name || p.family || p.nationalId || p.details) || data.claims.some(c => c.title || c.detail) || data.court || templateText() !== scaffold || data.stage !== 'بدوی';
+  if (populated && !confirm('سمت‌های اصلی به ترتیب جدول تبدیل می‌شوند. مرحله به بدوی برمی‌گردد؛ مرجع، عناوین و متن حفظ می‌شوند و نیاز به بازبینی دارند. ادامه می‌دهید؟')) {
+    $('formType').value = data.formType;
+    return;
+  }
+  const old = caseRoles(data);
+  data.formType = next;
+  for (const p of data.people) p.role = caseRoles(data)[old.indexOf(p.role)];
+  data.stage = $('stage').value = 'بدوی';
+  headings(); render(); changed();
+};
+$('province').onchange = () => {
+  if ($('province').value === data.province) return;
+  if (data.county && !confirm('با تغییر استان، حوزهٔ فعلی پاک شود؟')) {
+    $('province').value = data.province;
+    return;
+  }
+  data.province = $('province').value;
+  data.county = $('county').value = '';
+  locationList(); changed();
+};
+$('county').oninput = () => {data.county = $('county').value; changed();};
 $('court').oninput = () => {
   data.court = $('court').value;
   changed();

@@ -1,14 +1,15 @@
 {
   "name": "dadform-fa",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Offline Persian civil petition worksheet",
+  "description": "Offline Persian petition and criminal complaint worksheet",
   "scripts": {
     "build": "python3 build.py",
-    "test": "node tests/browser.cjs && node tests/history.cjs"
+    "test": "node tests/browser.cjs && node tests/history.cjs && node tests/forms.cjs"
   },
   "dependencies": {
     "@fontsource/vazirmatn": "5.2.8",
+    "iran-cities": "0.0.5",
     "fflate": "0.8.2",
     "pdfjs-dist": "5.4.624"
   },

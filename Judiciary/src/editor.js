@@ -6,9 +6,22 @@ function tag(id) {
 }
 function plainBody(s) {
   box.replaceChildren();
+  if (s === scaffold) {
+    const [first,...rest] = s.split('\n');
+    const head = el('div',first);
+    head.style.textAlign = 'center';
+    box.append(head,rest.join('\n'));
+    return;
+  }
   for (const part of s.split(/(\[\[[-\w]{1,70}\]\])/g))
     box.append(/^\[\[[-\w]{1,70}\]\]$/.test(part) ? tag(part.slice(2, -2)) : part);
 }
+$('resetBody').onclick = () => {
+  if (templateText().trim() && !confirm('متن، قالب‌بندی و ارجاع‌های داخل شرح با الگوی اولیه جایگزین شوند؟')) return;
+  range = null;
+  plainBody(scaffold);
+  renumber(); changed(); box.focus();
+};
 // Rebuild markup from a small allowlist. Never insert case JSON as HTML.
 function safeRich(root) {
   const frag = document.createDocumentFragment();

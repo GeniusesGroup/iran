@@ -5,7 +5,7 @@ function caseData() {
 function snapshot() {
   const root = $('snapshot'),
     header = el('header');
-  header.append(el('h1', 'دادخواست ' + data.stage), el('strong', data.court));
+  header.append(el('h1', caption()), el('strong', [data.court, data.province && 'استان ' + data.province, data.county].filter(Boolean).join(' · ')));
   root.replaceChildren(header);
   let index = 0;
   function section(title) {
@@ -35,7 +35,11 @@ function snapshot() {
     for (let values of rows) {
       let r = body.insertRow();
       if (values.group) r.className = 'group';
-      for (let v of values) r.insertCell().textContent = v;
+      for (const [i,v] of values.entries()) {
+        const cell = r.insertCell();
+        cell.textContent = v;
+        if (rows === people && (i === 2 || i === 3)) cell.className = 'copyName';
+      }
     }
     div.append(t);
     s.append(div);
@@ -50,7 +54,7 @@ function snapshot() {
       const a = [
         fa(++n),
         p.role + ' · ' + (p.kind === 'org' ? 'حقوقی' : 'حقیقی'),
-        [p.name, p.family].filter(Boolean).join(' '),
+        p.name, p.family,
         p.nationalId,
         p.details,
       ];
@@ -60,14 +64,16 @@ function snapshot() {
   if (people.length)
     table(
       section('اشخاص پرونده'),
-      ['ردیف', 'سمت و نوع', 'نام و نام خانوادگی / نام شخص حقوقی', 'کد / شناسه ملی', 'مشخصات'],
-      [6, 20, 26, 18, 0],
+      ['ردیف', 'سمت و نوع', 'نام / شخص حقوقی', 'نام خانوادگی', 'کد / شناسه ملی', 'مشخصات'],
+      [6, 18, 16, 17, 17, 0],
       people,
     );
   let claims = data.claims
     .filter((c) => c.title || c.detail || c.amount || c.property)
     .map((c, i) => [fa(i + 1), c.title, c.detail, c.amount, c.property]);
-  if (claims.length)
+  if (claims.length && criminal(data))
+    table(section('موضوع‌های شکایت'), ['ردیف','موضوع شکایت','شرح، زمان و محل وقوع'], [6,32,0], claims.map(r=>r.slice(0,3)));
+  else if (claims.length)
     table(
       section('خواسته‌ها (ریال)'),
       ['ردیف', 'عنوان', 'توضیح', 'مقوّم به', 'ارزش منطقه‌ای ملک'],
@@ -103,8 +109,12 @@ function snapshot() {
   prose.append(safeRich(box));
   for (let t of prose.querySelectorAll('.tag'))
     if (!numbers.has(t.dataset.ref)) t.classList.add('missing');
-  section('شرح دادخواست').append(prose);
+  section('شرح ' + data.formType).append(prose);
 }
+$('snapshot').ondblclick = event => {
+  const cell = event.target.closest('.copyName');
+  if (cell) getSelection().selectAllChildren(cell);
+};
 function mode(readonly) {
   view = readonly;
   $('workspace').hidden = view;
@@ -118,10 +128,13 @@ function mode(readonly) {
 function load(d, html = '') {
   data = validate(d);
   range = null;
-  $('stage').value = data.stage;
-  $('stageNote').hidden = data.stage === 'بدوی';
-  document.title = 'دادفُرم | دادخواست ' + data.stage;
-  $('court').value = d.court;
+  $('province').querySelector('option[data-custom]')?.remove();
+  if (d.province && !Object.hasOwn(places,d.province)) {
+    const extra = new Option(d.province,d.province);
+    extra.dataset.custom = 'yes'; $('province').add(extra);
+  }
+  for (const key of ['formType','stage','court','province','county']) $(key).value = data[key];
+  locationList(); headings();
   plainBody(d.body);
   if (html) {
     const tmp = el('template');
@@ -222,7 +235,8 @@ $('loadJson').onclick = () =>
       say('فایل‌های ارجاع‌شده همراه JSON نیستند. موارد قرمز را بازبینی کنید.', true);
   });
 function titles() {
-  $('titles').replaceChildren(...state.titles.map((t) => new Option(t, t)));
+  const source = criminal(data) ? offences : state.titles;
+  $('titles').replaceChildren(...source.map((t) => new Option(t, t)));
 }
 function cleanList(v) {
   if (
@@ -235,12 +249,7 @@ function cleanList(v) {
   if (!a.length) throw Error('فهرست خالی است.');
   return a;
 }
-function repo() {
-  const s = $('repo').value.trim();
-  if (s && (!/^[a-z0-9_-]+\/[a-z0-9._-]+$/i.test(s) || s.includes('..')))
-    throw Error('الگوی مخزن: owner/repository');
-  return s;
-}
+const catalogURL = 'https://raw.githubusercontent.com/GeniusesGroup/iran/main/Judiciary/claims.json';
 function editList(list) {
   $('catalog').value = cleanList(list).join('\n');
   $('catalog').oninput();
@@ -254,15 +263,13 @@ $('catalog').oninput = () =>
     ) + ' عنوان');
 $('gear').onclick = () => {
   editList(state.titles);
-  $('repo').value = state.repo;
+  selectTab($('tabCase'));
   $('listMsg').textContent = '';
   $('settings').showModal();
 };
 $('applyList').onclick = () => {
   try {
-    let r = repo();
     state.titles = cleanList($('catalog').value.split('\n'));
-    state.repo = r;
     titles();
     changed();
     $('settings').close();
@@ -287,11 +294,9 @@ $('readList').onclick = () =>
 $('fetchList').onclick = async () => {
   const msg = $('listMsg');
   try {
-    const r = repo();
-    if (!r) throw Error('ابتدا نام مخزن خودتان را وارد کنید.');
     $('fetchList').disabled = true;
     msg.textContent = 'در حال دریافت…';
-    const res = await fetch('https://raw.githubusercontent.com/' + r + '/main/Judiciary/claims.json', {
+    const res = await fetch(catalogURL, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       redirect: 'error',
@@ -317,7 +322,6 @@ window.DadForm = Object.freeze({
     missingFiles: data.docs.flatMap((a) => a.files).filter((k) => !Object.hasOwn(assets, k)),
   }),
 });
-titles();
 load(JSON.parse($('case-data').textContent), state.rich);
 drawLog();
 document.fonts.ready.then(() => {

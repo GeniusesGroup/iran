@@ -68,7 +68,7 @@ $('commitVersion').onclick = () => saveRevision(true);
 $('cleanCopy').onclick = () => { $('settings').close(); downloadHTML(true); };
 
 // Extract only known, escaped JSON blocks. Never navigate to, inject or execute the other HTML.
-async function readBranch(file) {
+async function readBranch(file, opening = false) {
   if (file.size > 150000000) throw Error('حد خواندن فایل همکار ۱۵۰ مگابایت است.');
   const raw = await file.text();
   function block(id, optional = false) {
@@ -81,7 +81,9 @@ async function readBranch(file) {
   const list = block('history-data',true), pool = block('assets'), d = validate(block('case-data'));
   const invalid = () => { throw Error('ساختار نسخه‌ها یا پیوست‌های همکار معتبر نیست.'); };
   if (!Array.isArray(list) || list.length > 2000 || !pool || typeof pool !== 'object' || Array.isArray(pool)) invalid();
-  if (!list.length) list.push(record('', 'ورود فایل بدون سابقه', [], d, block('state').rich || ''));
+  const priorHistory = list.length > 0;
+  const settings = block('state');
+  if (!list.length) list.push(record('', 'ورود فایل بدون سابقه', [], d, settings.rich || ''));
   const seen = new Set();
   for (const v of list) {
     strings(v,['id','author','note','at','zone','rich']);
@@ -96,7 +98,7 @@ async function readBranch(file) {
   const images = collectImages(list.map(v => v.data),pool);
   for (const [id,img] of Object.entries(images)) {
     if (typeof img !== 'string' || img.length > 666668 || !img.startsWith('/9') || !/^[A-Za-z0-9+/]+=*$/.test(img)) invalid();
-    if (Object.hasOwn(assets,id)) {
+    if (!opening && Object.hasOwn(assets,id)) {
       if (assets[id] !== img) throw Error('شناسهٔ تصویر مشترک با محتوای متفاوت؛ ادغام متوقف شد.');
       continue;
     }
@@ -104,7 +106,7 @@ async function readBranch(file) {
     if (bytes.length > LIMIT || bytes[0] !== 255 || bytes[1] !== 216) invalid();
     const bitmap = await createImageBitmap(new Blob([bytes],{type:'image/jpeg'})); bitmap.close();
   }
-  return {list,images};
+  return {list,images,priorHistory,settings};
 }
 function union(local, other) {
   const byId = new Map(local.map(v => [v.id,v]));
@@ -127,7 +129,7 @@ function commonBase(list,a,b) {
   const last = shared.at(-1), under = ancestors(last);
   return shared.every(v => under.has(v.id)) ? last : null;
 }
-const fields = {stage:'نوع دادخواست',court:'دادگاه',body:'شرح و قالب‌بندی',people:'اشخاص',claims:'خواسته‌ها',reasons:'دلایل',docs:'مدارک',role:'سمت',kind:'نوع شخص',name:'نام',family:'نام خانوادگی',nationalId:'شناسه ملی',details:'مشخصات',title:'عنوان',detail:'توضیح',amount:'مبلغ',property:'ارزش منطقه‌ای',on:'فعال',number:'شماره',date:'تاریخ',files:'صفحه‌های پیوست'};
+const fields = {formType:'نوع درخواست',province:'استان',county:'حوزهٔ قضایی',stage:'مرحلهٔ دادخواست',court:'دادگاه',body:'شرح و قالب‌بندی',people:'اشخاص',claims:'خواسته‌ها',reasons:'دلایل',docs:'مدارک',role:'سمت',kind:'نوع شخص',name:'نام',family:'نام خانوادگی',nationalId:'شناسه ملی',details:'مشخصات',title:'عنوان',detail:'توضیح',amount:'مبلغ',property:'ارزش منطقه‌ای',on:'فعال',number:'شماره',date:'تاریخ',files:'صفحه‌های پیوست'};
 const groups = ['people','claims','reasons','docs'];
 const content = v => v && ({body:v.data.body,rich:v.rich});
 // Each change owns one setter. Adding/removing a row is atomic; shared IDs allow field-level merges.
@@ -139,6 +141,15 @@ function compare(a,b,base) {
     const suggested = !base ? '' : equal(x,old) ? 'B' : equal(y,old) ? 'A' : '';
     items.push({key,title,x,y,old,suggested,set});
   }
+  if (a.data.formType !== b.data.formType) {
+    diff('case','نوع درخواست متفاوت است؛ یک پروندهٔ کامل انتخاب کنید',a.data,b.data,undefined,()=>{});
+    return {items, resolve() {
+      const side = items[0].select.value === 'A' ? a : b;
+      return {data:validate(structuredClone(side.data)),rich:side.rich};
+    }};
+  }
+  const location = v => v && ({province:v.data.province,county:v.data.county});
+  diff('location','استان و حوزهٔ قضایی',location(a),location(b),location(base),v=>Object.assign(result,v));
   for (const k of ['stage','court']) diff(k,fields[k],a.data[k],b.data[k],base?.data[k],v => result[k] = v);
   diff('body',fields.body,content(a),content(b),content(base),v => { result.body=v.body; rich=v.rich; });
   for (const group of groups) {
@@ -176,12 +187,15 @@ function compare(a,b,base) {
     }
     const d=structuredClone(result);
     for (const g of groups) d[g]=d[g].filter(Boolean);
-    d.people.sort((p,q)=>roles.indexOf(p.role)-roles.indexOf(q.role));
+    const order=caseRoles(d);
+    d.people.sort((p,q)=>order.indexOf(p.role)-order.indexOf(q.role));
     return {data:validate(d),rich};
   }};
 }
 function showValue(key,v) {
   if (v===undefined) return '— ردیف وجود ندارد —';
+  if (key==='case') return JSON.stringify(v,null,2);
+  if (key==='location') return [v.province,v.county].filter(Boolean).join(' · ') || '— خالی —';
   if (key==='body') return v.body;
   if (key==='files') return v.length ? v.join('، ') : 'بدون فایل';
   if (Array.isArray(v)) return v.map(r=>showValue('row',r)).join('\n\n') || 'بدون ردیف';
@@ -314,4 +328,4 @@ for(const [repoName,desc] of related){
   const row=el('div'), link=el('a',repoName);link.href='https://github.com/'+repoName;
   link.dir='ltr';link.rel='noopener noreferrer';link.target='_blank';row.append(link,el('small',desc));$('projectList').append(row);
 }
-$('showProjects').onclick=()=>$('projects').showModal();
+// Related projects appear in a settings tab.

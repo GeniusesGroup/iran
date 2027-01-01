@@ -28,11 +28,13 @@ const { pathToFileURL } = require('url');
     await p.waitForFunction(() => !!window.DadForm);
     await p.screenshot({ path: out + '/blank.png', fullPage: true });
     const download = async (id, name) => {
+      if (id !== 'commitVersion') await p.click('#outMenu summary');
       const d = p.waitForEvent('download');
       await p.click('#' + id);
       await (await d).saveAs(out + '/' + name);
     };
     const add = async (selector, files) => {
+      if (selector === '#loadJson') await p.click('#inMenu summary');
       const f = p.waitForEvent('filechooser');
       await p.locator(selector).first().click();
       await (await f).setFiles(files);
@@ -50,13 +52,16 @@ const { pathToFileURL } = require('url');
     await p.locator('#reasons input').first().uncheck();
     assert.match(await p.innerText('#text'), /ردیف ۷/);
     await p.evaluate(() => {
-      let x = document.querySelector('#text').firstChild;
+      const x = document.createTreeWalker(document.querySelector('#text'), NodeFilter.SHOW_TEXT, {
+        acceptNode: n => n.data.includes('استناد') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+      }).nextNode();
       const s = getSelection();
       s.setBaseAndExtent(x, 0, x, 6);
     });
     await p.click('[data-cmd=bold]');
     await p.click('#bigger');
     await p.click('#gear');
+    await p.click('#tabList');
     await p.fill('#catalog', 'عنوان یک\nعنوان دو');
     await p.click('#applyList');
     assert.equal(await p.locator('#titles option').count(), 2);
@@ -77,8 +82,8 @@ const { pathToFileURL } = require('url');
     assert.ok(await p.isVisible('#snapshot b'));
     assert.deepEqual(await p.evaluate(() => DadForm.read()), d);
     await p.pdf({ path: out + '/print.pdf', format: 'A4' });
-    await p.click('#gear');
     await download('saveZip', 'agent.zip');
+    await p.click('#gear');
     await p.click('#editMode');
     assert.ok(await p.isVisible('#text'));
     await p.click('#addDoc');
@@ -86,7 +91,6 @@ const { pathToFileURL } = require('url');
     assert.ok(await p.isVisible('#text .missing'));
     await p.click('#copy');
     assert.match(await p.innerText('#status'), /قرمز/);
-    await p.click('#gear');
     await add('#loadJson', {
       name: 'case.json',
       mimeType: 'application/json',
@@ -97,9 +101,8 @@ const { pathToFileURL } = require('url');
     await download('save', 'twice.html');
     await p.goto(pathToFileURL(out + '/twice.html').href);
     assert.match(await p.innerText('#snapshot'), /alert/);
-    await p.click('#gear');
     await add('#loadJson', out + '/agent.zip');
-    await p.waitForFunction(() => !document.getElementById('settings').open);
+    await p.waitForSelector('#workspace');
     assert.deepEqual(await p.evaluate(() => DadForm.read()), d);
     assert.equal(await p.locator('#docs .page').count(), d.docs[0].files.length);
     assert.deepEqual(errors, []);

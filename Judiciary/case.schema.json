@@ -77,6 +77,8 @@
           "enum": [
             "خواهان",
             "خوانده",
+            "شاکی",
+            "مشتکی‌عنه",
             "وکیل",
             "نماینده قانونی",
             "مطلع / گواه"
@@ -158,6 +160,9 @@
       "title": "Schema",
       "type": "string"
     },
+    "formType": {"enum":["دادخواست","شکواییه"],"default":"دادخواست"},
+    "province": {"type":"string","default":""},
+    "county": {"type":"string","default":""},
     "stage": {
       "type": "string",
       "enum": ["بدوی", "واخواهی", "تجدیدنظر", "فرجام‌خواهی", "اعاده دادرسی", "اعتراض شخص ثالث"],
@@ -209,6 +214,16 @@
     "docs",
     "body"
   ],
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "if": {"required":["formType"],"properties":{"formType":{"const":"شکواییه"}}},
+  "then": {"properties":{
+    "stage":{"const":"بدوی"},
+    "people":{"items":{"properties":{"role":{"not":{"enum":["خواهان","خوانده"]}}}}},
+    "claims":{"items":{"properties":{"amount":{"const":""},"property":{"const":""}}}}
+  }},
+  "else": {"properties":{
+    "people":{"items":{"properties":{"role":{"not":{"enum":["شاکی","مشتکی‌عنه"]}}}}}
+  }},
   "title": "Case",
   "type": "object"
 }
