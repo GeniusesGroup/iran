@@ -219,7 +219,8 @@ function openReview(id) {
     $('settings').close(); $('mergeNote').value=''; $('mergeAuthor').value='';
     $('sourceFile').textContent='برای مقایسه با شاخهٔ دیگر، HTML همکار را انتخاب کنید.';
     selectVersions(local.at(-1).id, id || local.at(-2)?.id || local.at(-1).id);
-    $('review').showModal(); $('review').scrollTop=0;
+    $('review').hidden=false;
+    $('review').scrollIntoView({block:'start'});
   } catch(e) {alert(e.message);}
 }
 function selectVersions(left,right) {
@@ -279,8 +280,8 @@ for(const [key,value] of [['takeA','A'],['takeB','B'],['resetChoices','']]) $(ke
   for(const item of review.plan.items) item.select.value=value || item.suggested;
   refreshChoices();
 };
-$('diff').onclick=$('openDiff').onclick=()=>openReview();
-$('merge').onclick=$('openMerge').onclick=()=>{openReview();if(review) $('chooseBranch').click();};
+$('diff').onclick=()=>openReview();
+$('merge').onclick=()=>{openReview();if(review) $('chooseBranch').click();};
 $('chooseBranch').onclick=()=>pick('.html,.htm',async ([f])=>{
   const session=review;
   if(!session) return;
@@ -292,8 +293,12 @@ $('chooseBranch').onclick=()=>pick('.html,.htm',async ([f])=>{
   $('sourceFile').textContent=f.name+' · '+fa(list.length-review.local.length)+' نسخهٔ تازه (هنوز ثبت نشده)';
   selectVersions(review.local.at(-1).id,other.at(-1).id);
 });
-$('cancelReview').onclick=()=>$('review').close();
-$('review').onclose=()=>{review=null;$('changes').replaceChildren();};
+function closeReview() {
+  review=null;
+  $('review').hidden=true;
+  for (const k of ['changes','leftRev','rightRev']) $(k).replaceChildren();
+}
+$('cancelReview').onclick=$('closeReview').onclick=closeReview;
 $('applyMerge').onclick=()=>{
   if(!review || $('applyMerge').disabled) return;
   try {
@@ -311,21 +316,7 @@ $('applyMerge').onclick=()=>{
       // Use only the rebuilt markup in the new revision.
       head.rich=currentRich(); head.data=structuredClone(caseData());
     } catch(err) {assets=pool;load(before,prevRich);throw err;}
-    versions=[...list,head];changed();$('review').close();drawLog();downloadHTML();
+    versions=[...list,head];changed();closeReview();drawLog();downloadHTML();
+    showHistory(); window.scrollTo(0,0);
   } catch(e) {alert('نتیجه را بازبینی کنید: '+e.message);}
 };
-
-const related = [
-  ['yoyodolo855/iran-legal-toolkit','راهنمای تنظیم دادخواست، شکواییه، لایحه و قرارداد با هوش مصنوعی'],
-  ['Dariuosh73/dastyarvakil','مدیریت پرونده‌ها و جلسات وکیل به زبان فارسی'],
-  ['Chistara/chistara-mcp','دسترسی عامل به قوانین ایران، آرا و نظریات مشورتی'],
-  ['sepehr071/qavanin-mcp','جست‌وجوی غیررسمی و خواندن قوانین و مقررات از qavanin.ir'],
-  ['sepehr071/rrk-mcp','خواندن اطلاعات روزنامهٔ رسمی ایران با MCP غیررسمی'],
-  ['SuffolkLITLab/docassemble-AssemblyLine','ساخت فرم‌های تعاملی قضایی و تولید سند از پاسخ‌ها'],
-  ['microsoft/playwright-mcp','کنترل مرورگر با عامل؛ در دادفُرم فعال یا متصل نیست.']
-];
-for(const [repoName,desc] of related){
-  const row=el('div'), link=el('a',repoName);link.href='https://github.com/'+repoName;
-  link.dir='ltr';link.rel='noopener noreferrer';link.target='_blank';row.append(link,el('small',desc));$('projectList').append(row);
-}
-// Related projects appear in a settings tab.

@@ -210,7 +210,8 @@ function render() {
     last = p.role;
     const c = r.insertCell();
     c.className = 'role';
-    c.append(p.role, el('small', org ? 'حقوقی' : 'حقیقی'));
+    c.append(p.role, el('small', org ? 'حقوقی' : 'حقیقی'),
+      btn('ثبت در دفتر', () => editContact(p), 'ثبت یک کپی در دفتر اشخاص و سازمان‌ها'));
     const name = field(r, p, 'name', org ? 'نام شخص حقوقی' : 'نام', true, org ? 2 : 1);
     if (org) name.placeholder = 'نام شرکت یا مؤسسه';
     else field(r, p, 'family', 'نام خانوادگی', true);
@@ -367,7 +368,7 @@ $('court').oninput = () => {
 };
 window.addEventListener('resize', () => document.querySelectorAll('td textarea').forEach(resize));
 window.onbeforeunload = (e) => {
-  if (dirty || busy) {
+  if (dirty || busy || bookDirty) {
     e.preventDefault();
     e.returnValue = '';
   }

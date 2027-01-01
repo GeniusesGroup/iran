@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "dadform": {
+      "command": "C:/iran/Judiciary/.venv/Scripts/python.exe",
+      "args": ["C:/iran/Judiciary/tools/dadform_mcp.py"],
+      "env": {"DADFORM_DIR": "D:/Private/DadForm/Demo"}
+    }
+  }
+}

@@ -20,11 +20,18 @@ fix={'حاجی اباد':'حاجی‌آباد','قایم شهر':'قائم‌ش�
 for c in json.loads(read(geo/'county.json')):
     places[provinces[c['province_id']]].append(fix.get(c['name'],c['name']))
 assert len(places)==31 and all(places.values())
+def licenses():
+    pdf=read(MOD/'pdfjs-dist/LICENSE')
+    font_license=read(MOD/'@fontsource/vazirmatn/LICENSE')
+    mit=read(MOD/'fflate/LICENSE')
+    assert mit.startswith('MIT License')
+    return html.escape('\n\n'.join(['PDF.js\n'+pdf, 'Vazirmatn\n'+font_license,
+        'iran-cities — Copyright (c) Patrick Der Avakian\nfflate — '+mit]))
 state=dict(view=False,titles=catalog('claims.json'))
 values=dict(PLACES=dump(places),OFFENCES=dump(catalog('offences.json')),SCAFFOLD=dump(case['body']),CASE=dump(case),STATE=dump(state),CSS=read(SRC/'style.css'),REG=font(400),BOLD=font(700),
- LICENSES=html.escape(read(ROOT/'SOURCES.md')+'\n\n'+'\n\n'.join(m+'\n'+read(MOD/m/'LICENSE') for m in ['pdfjs-dist','fflate','@fontsource/vazirmatn'])),
+ BLANK=dump(case),LICENSES=licenses(),
  PDF=packed('pdf.min.mjs'),WORKER=packed('pdf.worker.min.mjs'),ZIP=read(MOD/'fflate/umd/index.js'),
- JS='\n'.join(read(SRC/f'{k}.js') for k in ['form','editor','files','history','menus','io']))
+ JS='\n'.join(read(SRC/f'{k}.js') for k in ['form','editor','files','history','menus','../../shared/directory','io','pages']))
 s=read(SRC/'template.html')
 for k in ['JS']+[k for k in values if k!='JS']:
  assert '@@'+k+'@@' in s, k

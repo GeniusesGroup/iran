@@ -159,7 +159,7 @@ function downloadHTML(clean = false) {
   const doc = template.cloneNode(true),
     get = (k) => doc.querySelector('#' + k);
   get('snapshot').replaceChildren(...[...$('snapshot').childNodes].map((n) => n.cloneNode(true)));
-  doc.querySelector('title').textContent = document.title;
+  doc.querySelector('title').textContent = 'دادفُرم | ' + caption();
   get('state').textContent = json({ ...state, view: true, rich: currentRich() });
   get('case-data').textContent = json(caseData());
   get('history-data').textContent = clean ? '[]' : json(versions);

@@ -56,6 +56,8 @@
             "type": "string"
           },
           "title": "Files",
+          "maxItems": 120,
+          "uniqueItems": true,
           "type": "array"
         }
       },
@@ -119,6 +121,8 @@
         "nationalId",
         "details"
       ],
+      "if": {"properties":{"kind":{"const":"org"}}},
+      "then": {"properties":{"family":{"const":""}}},
       "title": "Party",
       "type": "object"
     },
@@ -176,6 +180,7 @@
       "items": {
         "$ref": "#/$defs/Party"
       },
+      "maxItems": 1000,
       "title": "People",
       "type": "array"
     },
@@ -183,6 +188,7 @@
       "items": {
         "$ref": "#/$defs/Claim"
       },
+      "maxItems": 1000,
       "title": "Claims",
       "type": "array"
     },
@@ -190,6 +196,7 @@
       "items": {
         "$ref": "#/$defs/Reason"
       },
+      "maxItems": 1000,
       "title": "Reasons",
       "type": "array"
     },
@@ -197,6 +204,7 @@
       "items": {
         "$ref": "#/$defs/Document"
       },
+      "maxItems": 1000,
       "title": "Docs",
       "type": "array"
     },

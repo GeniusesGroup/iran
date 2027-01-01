@@ -30,13 +30,16 @@ for (const [i,tab] of tabs.entries()) {
   };
 }
 $('moreHelp').onclick = () => $('help').showModal();
-$('importBranch').onclick = () => $('merge').click();
+$('importBranch').onclick = () => { navigate('history'); $('merge').click(); };
 $('importList').onclick = () => {
   $('gear').click(); selectTab($('tabList')); $('readList').click();
 };
 $('exportList').onclick = () => saveBlob('claims.json',json(state.titles),'application/json');
-$('openHTML').onclick = () => pick('.html,.htm', async ([f]) => {
+$('openHTML').onclick = $('historyOpen').onclick = () => pick('.html,.htm', ([f]) => openCaseFile(f));
+async function openCaseFile(f) {
+  const origin = currentRoute;
   const {list,images,priorHistory,settings} = await readBranch(f,true);
+  if (busy || origin !== currentRoute) return;
   const catalog = cleanList(settings.titles);
   if (!confirm('نسخه‌ها و تنظیمات کنونی با پروندهٔ انتخابی جایگزین شوند؟ ابتدا تغییرات را ذخیره کنید. برای بررسی تغییرات همکار از ادغام استفاده کنید.')) return;
   const previous = {data:structuredClone(caseData()), rich:currentRich(), assets, titles:state.titles,view};
@@ -50,5 +53,7 @@ $('openHTML').onclick = () => pick('.html,.htm', async ([f]) => {
   }
   versions = priorHistory ? list : [];
   drawLog(); dirty = false; $('draftStatus').textContent = '';
+  closeReview();
+  if (origin === 'history') showHistory(); else navigate('form');
   say('فقط داده‌های پرونده وارد شد؛ برنامه از همین نسخه اجرا می‌شود.');
-});
+}

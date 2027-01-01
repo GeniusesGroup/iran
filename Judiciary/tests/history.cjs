@@ -30,12 +30,20 @@ const assert = require('node:assert/strict');
     const f=p.waitForEvent('filechooser');await p.locator(selector).first().click();await (await f).setFiles(file);
   }
   const log=p=>p.evaluate(()=>JSON.parse(document.querySelector('#history-data').textContent));
+  async function historyPage(p) {
+    assert.ok(await p.isHidden('#historyPanel'));
+    await p.click('#sectionMenu summary');
+    await p.click('#sectionLinks [data-route=history]');
+    assert.ok(await p.isHidden('#formPage'));
+    assert.ok(await p.isVisible('#historyPanel'));
+  }
   const read=p=>p.evaluate(()=>DadForm.read());
   try {
     const start=await open(html);
-    await start.click('#gear');await start.click('#showProjects');
-    assert.equal(await start.locator('#projectList a').count(),7);
-    await start.keyboard.press('Escape');await start.keyboard.press('Escape');
+    await start.click('#gear');await start.click('#tabHelp');
+    assert.ok(await start.isVisible('#helpPane'));
+    assert.ok(await start.isHidden('#casePane'));
+    await start.keyboard.press('Escape');
     await start.fill('#court','پایه');await start.fill('#text','متن اولیه');
     await start.fill('#docs textarea','مدرک اول');
     const png=await start.locator('.brand').screenshot();
@@ -58,6 +66,7 @@ const assert = require('node:assert/strict');
     const original=await read(a);
     // Import only data: arbitrary scripts added to an external HTML must not run or propagate.
     fs.appendFileSync(B,'<script>window.unsafeMarker=123</script>');
+    await historyPage(a);
     await choose(a,'#merge',B);await a.waitForSelector('#changes .change');
     assert.equal(await a.evaluate(()=>window.unsafeMarker),undefined);
     assert.equal(await a.locator('#rightRev option').count(),3);
@@ -82,6 +91,7 @@ const assert = require('node:assert/strict');
     assert.equal(result.claims[0].detail,'توضیح همکار');assert.deepEqual(result.docs[0].files,[]);
     assert.equal(await m.locator('#snapshot script').count(),0);
     assert.equal(await m.evaluate(()=>Object.keys(JSON.parse(document.querySelector('#assets').textContent)).length),1);
+    await historyPage(m);
     await m.screenshot({path:path.join(out,'log.png'),fullPage:true});
     await m.emulateMedia({media:'print'});assert.ok(await m.isHidden('#historyPanel'));
     await m.emulateMedia({media:'screen'});

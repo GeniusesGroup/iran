@@ -1,0 +1,108 @@
+const { chromium } = require(process.env.PW_MODULE || 'playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true});
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(),'dadforms-'));
+  const errors = [], alerts = [], requests = [];
+  try {
+    const p = await browser.newPage();
+    p.setDefaultTimeout(5000);
+    p.on('pageerror', e=>{errors.push(e.message);console.error(e.message);});
+    p.on('dialog', d=>{if(d.type()==='alert') alerts.push(d.message());return d.accept();});
+    p.on('request', r=>{if (/^https?:/.test(r.url())) requests.push(r.url());});
+    const route = async (name, menu='appsMenu') => {
+      await p.click(`#${menu} summary`);
+      await p.click(`#${menu} [data-route="${name}"]`);
+    };
+    const choose = async (selector,file) => {
+      const event = p.waitForEvent('filechooser');
+      await p.click(selector); await (await event).setFiles(file);
+    };
+    const download = async (id,name) => {
+      if (id!=='writeDirectory') await p.click('#outMenu summary');
+      const event = p.waitForEvent('download');
+      await p.click('#'+id);
+      const file = path.join(folder,name);
+      await (await event).saveAs(file);return file;
+    };
+    const read = ()=>p.evaluate(()=>DadForm.read());
+    await p.goto(pathToFileURL(path.resolve(__dirname,'../Petition-Form.html')).href);
+    assert.deepEqual(await read(),require('../blank.json'));
+    assert.deepEqual(await p.locator('#titles option').allTextContents(),require('../claims.json'));
+    assert.equal(await p.locator('#province option').count(),32);
+    await p.selectOption('#province','تهران');
+    assert.ok((await p.locator('#counties option').count())>1);
+    await p.fill('#county','حوزهٔ آزمایشی');
+    await p.fill('#court','مرجع آزمایشی');
+    await p.selectOption('#stage','واخواهی');
+    const amount = p.locator('#claims [aria-label="مقوّم به"]');
+    await amount.fill('123');
+    await p.selectOption('#formType','شکواییه');
+    assert.equal((await read()).formType,'دادخواست');
+    assert.match(alerts.shift(),/مبالغ/);
+    await amount.fill('');
+    await p.selectOption('#formType','شکواییه');
+    assert.equal((await read()).stage,'بدوی');
+    assert.ok(await amount.isHidden());assert.ok(await p.isHidden('#stage'));
+    assert.deepEqual((await read()).people.map(x=>x.role),['شاکی','مشتکی‌عنه']);
+    assert.deepEqual(await p.locator('#titles option').allTextContents(),require('../offences.json'));
+    await p.fill('#claims input[list]','تهدید');
+    await p.fill('#claims textarea','جزئیات آزمایشی');
+    await p.click('#choosePerson');
+    await p.click('#addContact');
+    await p.fill('#contactName','نام دو بخشی');await p.fill('#contactFamily','نام خانوادگی آزمایشی');
+    await p.fill('#contactId','۰۰۰۱');await p.click('#contactForm button');
+    await p.fill('#bookSearch','0001');
+    assert.equal(await p.locator('#contactList .entry').count(),1);
+    await p.locator('#contactList button').first().click();
+    const complaint = await read();
+    assert.equal(complaint.people.length,2);assert.equal(complaint.people[0].name,'نام دو بخشی');
+    await route('civil-registry');
+    await p.locator('#contactList button').nth(1).click();
+    await p.fill('#contactName','فقط در دفتر');await p.click('#contactForm button');
+    await route('deeds');
+    assert.equal(await p.locator('#contactList .entry').count(),0);
+    await p.click('#addContact');assert.ok(await p.isDisabled('#contactKind'));
+    await p.fill('#contactName','شرکت غیرمرتبط');await p.click('#contactForm button');
+    const book = await download('writeDirectory','book.json');
+    const records = JSON.parse(fs.readFileSync(book)).contacts;
+    assert.deepEqual(records.map(x=>x.kind),['person','org']);
+    await p.locator('#contactList button').last().click();
+    await p.click('#backToForm');assert.deepEqual(await read(),complaint);
+    await p.click('#preview');
+    assert.match(await p.innerText('#snapshot'),/شکواییه/);
+    assert.doesNotMatch(await p.innerText('#snapshot'),/مقوّم/);
+    for(const [i,key] of ['name','family'].entries()) {
+      await p.locator('#snapshot .copyName').nth(i).dblclick();
+      assert.equal(await p.evaluate(()=>getSelection().toString()),complaint.people[0][key]);
+    }
+    const file = await download('save','complaint.html');
+    const json = await download('saveJson','case.json');
+    assert.deepEqual(JSON.parse(fs.readFileSync(json)),complaint);
+    assert.doesNotMatch(fs.readFileSync(file,'utf8'),/فقط در دفتر|شرکت غیرمرتبط/);
+    await route('cases','sectionMenu');
+    await choose('#selectCases',[file]);await p.waitForSelector('#caseList .entry:nth-child(2)');
+    await p.click('#newCase');assert.deepEqual(await read(),require('../blank.json'));
+    await route('cases','sectionMenu');await p.fill('#caseSearch','complaint');
+    await p.locator('#caseList button').first().click();await p.waitForSelector('#snapshot');
+    assert.deepEqual(await read(),complaint);
+    await route('history','sectionMenu');
+    assert.equal(await p.locator('#log .entry').count(),1);
+    await p.emulateMedia({media:'print'});
+    assert.ok(await p.isVisible('#snapshot'));assert.ok(await p.isHidden('#historyPanel'));
+    await p.emulateMedia({media:'screen'});
+    await p.goto(pathToFileURL(file).href);
+    await route('directory');assert.equal(await p.locator('#contactList .entry').count(),0);
+    await choose('#readDirectory',book);await p.waitForSelector('#contactList .entry:nth-child(2)');
+    await p.selectOption('#contactRole','مشتکی‌عنه');
+    await p.locator('#contactList .entry').last().locator('button').first().click();
+    assert.equal((await read()).people[1].kind,'org');
+    assert.deepEqual(errors,[]);assert.deepEqual(alerts,[]);assert.deepEqual(requests,[]);
+    console.log('Forms, navigation and directory OK');
+  } finally {await browser.close();fs.rmSync(folder,{recursive:true,force:true});}
+})().catch(err=>{console.error(err);process.exitCode=1;});

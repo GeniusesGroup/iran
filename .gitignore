@@ -1,0 +1,19 @@
+# Keep case workspaces and local client settings outside the repository.
+private/
+case.json
+draft.json
+iran-directory*.json
+DadForm-*.html
+files/
+*.zip
+*.pdf
+*.docx
+*.jpg
+*.jpeg
+*.webp
+.env*
+.venv/
+__pycache__/
+node_modules/
+.mcp.json
+.DS_Store
