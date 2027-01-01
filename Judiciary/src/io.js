@@ -43,6 +43,7 @@ function snapshot() {
     }
     div.append(t);
     s.append(div);
+    return body;
   }
   let prev, n;
   const people = data.people
@@ -83,7 +84,7 @@ function snapshot() {
   const reasons = data.reasons
     .filter((a) => a.on)
     .map((a) => [fa(numbers.get(a.id)), a.title, a.detail]);
-  const docs = data.docs
+  const shownDocs = data.docs
     .filter(
       (a) =>
         a.title ||
@@ -91,8 +92,8 @@ function snapshot() {
         a.date ||
         a.files.length ||
         [...box.querySelectorAll('.tag')].some((t) => t.dataset.ref === a.id),
-    )
-    .map((a) => [
+    );
+  const docs = shownDocs.map((a) => [
       fa(numbers.get(a.id)),
       a.title || '[بدون عنوان]',
       a.number,
@@ -103,13 +104,26 @@ function snapshot() {
     const s = section('دلایل و منضمات');
     table(s, ['ردیف', 'دلیل', 'توضیح'], [6, 35, 0], reasons);
     if (docs.length && reasons.length) s.append(el('h3', 'مدارک پیوست', 'row sub'));
-    table(s, ['ردیف', 'مدرک', 'شماره مدرک', 'تاریخ', 'تعداد فایل'], [6, 0, 23, 15, 12], docs);
+    const rows = table(s, ['ردیف', 'مدرک', 'شماره مدرک', 'تاریخ', 'فایل‌های پیوست'], [6, 0, 19, 14, 26], docs);
+    if (shownDocs.some(a => a.files.length)) {
+      s.firstChild.append(btn('ذخیرهٔ پیوست‌ها', saveAttachments));
+      s.append(el('small', 'برای کپی مسیر کامل، HTML را مستقیماً از پوشهٔ خودش باز کنید و تصاویر را کنار آن ذخیره کنید. پیش از استفاده، فایل‌ها را بررسی کنید.', 'hint attachmentHint'));
+      shownDocs.forEach((a,i) => {
+        const cell = rows.rows[i].cells[4];
+        cell.className = 'attachments';
+        a.files.forEach((key,j) => cell.append(pageLine(a,j,false)));
+      });
+    }
   }
   let prose = el('div', null, 'prose');
   prose.append(safeRich(box));
   for (let t of prose.querySelectorAll('.tag'))
     if (!numbers.has(t.dataset.ref)) t.classList.add('missing');
-  section('شرح ' + data.formType).append(prose);
+  const description = section('شرح ' + data.formType);
+  const copy = btn('کپی',copyBody);
+  copy.className = 'primary';
+  description.firstChild.append(copy);
+  description.append(prose);
 }
 $('snapshot').ondblclick = event => {
   const cell = event.target.closest('.copyName');
@@ -154,7 +168,7 @@ $('pdf').onclick = () => {
   if (validRefs()) window.print();
 };
 window.onbeforeprint = snapshot;
-function downloadHTML(clean = false) {
+function serializeHTML(clean) {
   snapshot();
   const doc = template.cloneNode(true),
     get = (k) => doc.querySelector('#' + k);
@@ -164,8 +178,11 @@ function downloadHTML(clean = false) {
   get('case-data').textContent = json(caseData());
   get('history-data').textContent = clean ? '[]' : json(versions);
   get('assets').textContent = json(collectImages(clean ? [data] : [...versions.map(v => v.data), data], assets));
+  return '<!doctype html>\n' + doc.outerHTML;
+}
+function downloadHTML(clean = false) {
   const name = clean ? 'DadForm-Current' : 'DadForm-v' + versions.length + '-' + versions.at(-1).id.slice(1,9);
-  saveBlob(name + '.html', '<!doctype html>\n' + doc.outerHTML, 'text/html;charset=utf-8');
+  saveBlob(name + '.html', serializeHTML(clean), 'text/html;charset=utf-8');
   if (!clean) {
     dirty = false;
     $('draftStatus').textContent = '';
@@ -193,7 +210,7 @@ async function readAgent(f) {
         names.size > MAX_PAGES ||
         e.originalSize !== e.size ||
         e.size > (e.name === 'case.json' ? 4000000 : LIMIT) ||
-        !(e.name === 'case.json' || /^files\/[-\w]{1,70}\.jpg$/.test(e.name))
+        !(e.name === 'case.json' || /^files\/[-\w]{1,70}\.jpg$/.test(e.name) || /^numbered\/[1-9]\d*-[1-9]\d*\.jpg$/.test(e.name))
       )
         invalid();
       names.add(e.name);
@@ -203,9 +220,10 @@ async function readAgent(f) {
   if (!files['case.json']) invalid();
   const d = validate(JSON.parse(fflate.strFromU8(files['case.json']))),
     images = Object.create(null);
-  for (let a of d.docs)
-    for (let k of a.files) {
-      const b = files['files/' + k + '.jpg'];
+  const numbered = [...names].some(n => n.startsWith('numbered/'));
+  if (names.size !== keysOf(d).length + 1) invalid();
+  for (const {key:k,name} of attachmentList(d)) {
+      const b = files[numbered ? 'numbered/' + name : 'files/' + k + '.jpg'];
       if (!b || b[0] !== 255 || b[1] !== 216 || b.length > LIMIT) invalid();
       const im = await createImageBitmap(new Blob([b], { type: 'image/jpeg' }));
       im.close();
@@ -322,7 +340,8 @@ window.DadForm = Object.freeze({
     missingFiles: data.docs.flatMap((a) => a.files).filter((k) => !Object.hasOwn(assets, k)),
   }),
 });
-load(JSON.parse($('case-data').textContent), state.rich);
+const openedData = JSON.parse($('case-data').textContent);
+load(openedData, state.rich);
 drawLog();
 document.fonts.ready.then(() => {
   if (!view) document.querySelectorAll('td textarea').forEach(resize);

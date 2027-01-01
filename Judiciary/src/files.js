@@ -170,78 +170,121 @@ function fileCell(cell, a) {
     el('small', fa(a.files.filter((k) => Object.hasOwn(assets, k)).length) + ' تصویر'),
   );
   cell.append(control);
-  a.files.forEach((k, i) => {
-    const present = Object.hasOwn(assets, k),
-      page = el('div', null, 'page');
-    let title = 'صفحه ' + fa(i + 1);
-    if (present) {
-      const url = 'data:image/jpeg;base64,' + assets[k];
-      let text =
-        title +
-        ' · ' +
-        fa(
-          Math.ceil(
-            ((assets[k].length * 3) / 4 -
-              (assets[k].endsWith('==') ? 2 : assets[k].endsWith('=') ? 1 : 0)) /
-              1000,
-          ),
-        ) +
-        ' KB';
-      page.append(
-        btn(
-          text,
-          () => {
-            $('imageTitle').textContent = text;
-            $('image').src = url;
-            $('image').className = '';
-            $('downloadImage').onclick = () => saveBlob(k + '.jpg', decode(assets[k]), 'image/jpeg');
-            $('imageDialog').showModal();
-          },
-          'مشاهده تصویر',
-        ),
-      );
-    } else page.append(el('small', title + ' | فایل همراه نیست', 'missing'));
-    page.append(
-      btn(
-        '×',
-        () => {
-          if (confirm('این تصویر حذف شود؟')) {
-            a.files.splice(i, 1);
-            releaseImage(k);
-            changed();
-            render();
-          }
-        },
-        'حذف تصویر',
-      ),
-    );
-    cell.append(page);
-  });
+  a.files.forEach((key,i) => cell.append(pageLine(a,i,true)));
 }
 $('image').onclick = () => $('image').classList.toggle('full');
-function bundle(agent) {
-  if (busy) return;
-  let files = Object.create(null);
-  if (agent) files['case.json'] = fflate.strToU8(json(caseData()));
-  for (const a of data.docs)
-    for (const [i, key] of a.files.entries()) {
-      if (!Object.hasOwn(assets, key)) {
-        alert('فایل‌های پیوست ناقص‌اند. ابتدا آن‌ها را اصلاح کنید.');
-        return;
-      }
-      const name = agent
-        ? 'files/' + key
-        : 'row-' +
-          String(numbers.get(a.id)).padStart(3, '0') +
-          '-page-' +
-          String(i + 1).padStart(3, '0');
-      files[name + '.jpg'] = decode(assets[key]);
-    }
-  saveBlob(
-    agent ? 'DadForm-Agent.zip' : 'DadForm-JPG.zip',
-    fflate.zipSync(files, { level: 0 }),
-    'application/zip',
-  );
+const pageName = (row, i) => `${row}-${i+1}.jpg`;
+function attachmentList(d) {
+  const offset = d.reasons.filter(r => r.on).length;
+  return d.docs.flatMap((doc,j) => doc.files.map((key,i) => ({key,name:pageName(offset+j+1,i)})));
 }
-$('zip').onclick = () => bundle(false);
-$('saveZip').onclick = () => bundle(true);
+function pageLine(a,i,editable) {
+  const k = a.files[i], name = pageName(numbers.get(a.id),i);
+  const line = el('div',null,'page');
+  if (Object.hasOwn(assets,k)) {
+    const open = btn(name, () => {
+      const bytes = decode(assets[k]);
+      $('imageTitle').textContent = name + ' · ' + Math.ceil(bytes.length/1000) + ' KB';
+      $('imageTitle').dir = 'ltr';
+      $('image').src = 'data:image/jpeg;base64,' + assets[k];
+      $('image').className = '';
+      $('downloadImage').onclick = () => saveBlob(name,bytes,'image/jpeg');
+      $('imageDialog').showModal();
+    });
+    open.className = 'fileName';
+    open.title = 'مشاهده تصویر';
+    line.append(open,btn('کپی مسیر',()=>copyPath(name)));
+  } else line.append(el('small',name + ' | فایل همراه نیست','missing'));
+  if (editable) {
+    const remove = btn('×', () => {
+      if (!confirm('این تصویر حذف شود؟')) return;
+      a.files.splice(i,1);
+      releaseImage(k);
+      changed(); render();
+    },'حذف تصویر');
+    remove.className = 'removePage';
+    line.append(remove);
+  }
+  return line;
+}
+// File inputs deliberately hide the original directory. Never substitute the
+// directory of the program for that of a different, imported case.
+function directFile() {
+  return data === openedData && state.view && location.protocol === 'file:';
+}
+function siblingPath(name) {
+  if (!directFile()) return name;
+  const url = new URL(name,location.href);
+  const path = decodeURIComponent(url.pathname);
+  if (url.host) return ('//' + url.host + path).replaceAll('/','\\');
+  return /^\/[a-z]:\//i.test(path) ? path.slice(1).replaceAll('/','\\') : path;
+}
+async function copyPath(name) {
+  const path = siblingPath(name);
+  if (!await copyContent(path)) return prompt('مسیر را کپی کنید:',path);
+  say(path === name ? 'نام نسبی کپی شد. برای مسیر کامل، HTML ذخیره‌شده را مستقیم باز کنید.' :
+    'مسیر کنار HTML کپی شد. مطمئن شوید تصویر درست در این مسیر ذخیره شده است.');
+}
+function exportPages() {
+  const pages = attachmentList(data);
+  if (pages.some(p => !Object.hasOwn(assets,p.key))) throw Error('فایل‌های پیوست ناقص‌اند. ابتدا آن‌ها را اصلاح کنید.');
+  return pages;
+}
+async function saveAttachments() {
+  if (busy) return;
+  if (!window.showDirectoryPicker) {
+    if (confirm('انتخاب پوشه در این مرورگر ممکن نیست. ZIP تصاویر را دریافت و کنار HTML استخراج می‌کنید؟')) bundle('JPG');
+    return;
+  }
+  let written = 0;
+  try {
+    const pages = exportPages();
+    busy = true;
+    document.querySelector('main').inert = document.querySelector('nav').inert = true;
+    const dir = await window.showDirectoryPicker({mode:'readwrite'});
+    if (directFile()) {
+      const htmlName = decodeURIComponent(location.pathname.split('/').at(-1));
+      try { await dir.getFileHandle(htmlName); }
+      catch { throw Error('پوشه‌ای را انتخاب کنید که همین فایل HTML در آن قرار دارد.'); }
+    }
+    const pending = [];
+    for (const item of pages) {
+      try {
+        const handle = await dir.getFileHandle(item.name);
+        const existing = await handle.getFile();
+        if (existing.size > LIMIT || encode(new Uint8Array(await existing.arrayBuffer())) !== assets[item.key])
+          throw Error('فایل متفاوت هم‌نام وجود دارد: ' + item.name + '؛ پرونده را در پوشه‌ای تازه باز کنید.');
+      } catch (err) {
+        if (err.name !== 'NotFoundError') throw err;
+        pending.push(item);
+      }
+    }
+    for (const {name,key} of pending) {
+      const handle = await dir.getFileHandle(name,{create:true});
+      if ((await handle.getFile()).size) throw Error('فایل هم‌نام ایجاد شده است: ' + name);
+      const stream = await handle.createWritable();
+      try { await stream.write(decode(assets[key])); await stream.close(); }
+      catch (error) { await stream.abort().catch(()=>{}); throw error; }
+      written++;
+    }
+    say(fa(written) + ' تصویر ذخیره شد؛ ' + fa(pages.length-written) + ' تصویر از قبل موجود بود.');
+  } catch (err) {
+    if (err.name !== 'AbortError' || written) say('ذخیره متوقف شد (' + fa(written) + ' تصویر ذخیره شد). ' + err.message,true,10000);
+  } finally {
+    document.querySelector('main').inert = document.querySelector('nav').inert = false;
+    busy = false;
+  }
+}
+function bundle(kind) {
+  if (busy) return;
+  try {
+    const files = Object.create(null), pages = exportPages();
+    if (kind === 'Agent') files['case.json'] = fflate.strToU8(json(caseData()));
+    if (kind === 'Case') files['DadForm-Current.html'] = fflate.strToU8(serializeHTML(true));
+    for (const {name,key} of pages) files[(kind === 'Agent' ? 'numbered/' : '') + name] = decode(assets[key]);
+    saveBlob('DadForm-' + kind + '.zip',fflate.zipSync(files,{level:0}),'application/zip');
+  } catch (err) { alert(err.message); }
+}
+$('zip').onclick = () => bundle('JPG');
+$('saveZip').onclick = () => bundle('Agent');
+$('caseZip').onclick = () => bundle('Case');

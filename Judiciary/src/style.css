@@ -276,7 +276,7 @@ td button {
   font-size: 12px;
 }
 td.act button,
-.page button:last-child,
+.page .removePage,
 .close {
   font: 20px Arial;
   color: #9d4b47;
@@ -333,6 +333,11 @@ tr.off {
   background: #f6faf8;
   padding: 3px;
 }
+.page .fileName {direction:ltr;unicode-bidi:isolate;font-family:monospace}
+#snapshot .page {padding:4px;background:white}
+#snapshot .attachments {font-size:12px;line-height:1.8}
+#snapshot .attachments button {font-size:12px;padding:3px 7px}
+#snapshot .attachmentHint {display:block;padding:8px 14px}
 .page button:first-child {
   max-width: 80%;
   text-overflow: ellipsis;
@@ -623,6 +628,9 @@ td.role button {display:block;margin:4px auto;color:#37655d;font-weight:400}
   footer,
   dialog,
   #workspace,
+  #snapshot button,
+  #snapshot .attachmentHint,
+  #snapshot .page,
   #status,
   .act {
     display: none !important;

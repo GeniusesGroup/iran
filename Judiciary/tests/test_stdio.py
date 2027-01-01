@@ -43,7 +43,9 @@ async def test():
             saved=await call('package_draft',revision=changed['revision'])
             with zipfile.ZipFile(root/saved['file']) as z:
                 assert json.loads(z.read('case.json'))==d
-                assert z.read('files/f1.jpg')==(root/'files/f1.jpg').read_bytes()
+                assert z.read('numbered/7-1.jpg')==(root/'files/f1.jpg').read_bytes()
+            docs=await call('read_section',section='docs',operator=True)
+            assert docs['docs'][0]['sourcePaths']==['files/f1.jpg']
             changes={'formType':'شکواییه','province':'تهران','county':'حوزهٔ نمونه','stage':'بدوی'}
             invalid=await client.call_tool('update_draft',{'revision':changed['revision'],'changes':changes})
             assert invalid.isError
@@ -59,6 +61,25 @@ async def test():
             with zipfile.ZipFile(root/saved['file']) as z:
                 assert json.loads(z.read('case.json'))==d|changes
             assert json.loads(src.read_text(encoding='utf8'))['reasons'][0]['on']
+            # A second workspace starts from the exported numbered ZIP. New row
+            # numbers must not change which bytes are associated with each ID.
+            workspace=root/'roundtrip'
+            with zipfile.ZipFile(root/saved['file']) as z:
+                z.extractall(workspace)
+            env['DADFORM_DIR']=str(workspace)
+            new_params=StdioServerParameters(command=sys.executable,args=params.args,env=env)
+            async with stdio_client(new_params) as s2, ClientSession(*s2) as second:
+                await second.initialize()
+                client=second
+                start=await call('inspect_case')
+                d['reasons'][0]['on']=True
+                changed=await call('update_draft',revision=start['revision'],changes={'reasons':d['reasons']})
+                docs=await call('read_section',section='docs',operator=True)
+                assert docs['docs'][0]['row']==8
+                assert docs['docs'][0]['sourcePaths']==['numbered/7-1.jpg']
+                saved=await call('package_draft',revision=changed['revision'])
+                with zipfile.ZipFile(workspace/saved['file']) as z:
+                    assert z.read('numbered/8-1.jpg')==(root/'files/f1.jpg').read_bytes()
             print('MCP OK')
 
 if __name__=='__main__':

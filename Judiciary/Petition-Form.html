@@ -283,7 +283,7 @@ td button {
   font-size: 12px;
 }
 td.act button,
-.page button:last-child,
+.page .removePage,
 .close {
   font: 20px Arial;
   color: #9d4b47;
@@ -340,6 +340,11 @@ tr.off {
   background: #f6faf8;
   padding: 3px;
 }
+.page .fileName {direction:ltr;unicode-bidi:isolate;font-family:monospace}
+#snapshot .page {padding:4px;background:white}
+#snapshot .attachments {font-size:12px;line-height:1.8}
+#snapshot .attachments button {font-size:12px;padding:3px 7px}
+#snapshot .attachmentHint {display:block;padding:8px 14px}
 .page button:first-child {
   max-width: 80%;
   text-overflow: ellipsis;
@@ -630,6 +635,9 @@ td.role button {display:block;margin:4px auto;color:#37655d;font-weight:400}
   footer,
   dialog,
   #workspace,
+  #snapshot button,
+  #snapshot .attachmentHint,
+  #snapshot .page,
   #status,
   .act {
     display: none !important;
@@ -691,7 +699,7 @@ td.role button {display:block;margin:4px auto;color:#37655d;font-weight:400}
 <details class="menu" id="sectionMenu"><summary title="منوی بخش" aria-label="منوی بخش"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div id="sectionLinks"></div></details>
 <div class="brand"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="M9 2h14l6 6v18a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Z" fill="#c9f1dc"/><path d="M10 10h12m-12 6h12m-6 6h6" fill="none" stroke="#105449" stroke-width="2.3" stroke-linecap="round"/></svg><span id="brandTitle">دادفُرم</span></div><span id="mode"></span><span class="spacer"></span><button id="backToForm" data-route="form" hidden>بازگشت به فرم</button><button id="preview">پیش‌نمایش</button>
 <details class="menu" id="inMenu"><summary>ورودی ▾</summary><div><button id="openHTML">باز کردن پروندهٔ HTML</button><button id="loadJson">ورود JSON یا ZIP عامل</button><button id="importBranch">ادغام HTML همکار</button><button id="importList">ورود فهرست خواسته‌ها</button></div></details>
-<details class="menu" id="outMenu"><summary>خروجی ▾</summary><div><button id="save">ذخیره HTML با تاریخچه</button><button id="saveVersion">ذخیره نسخه با توضیح</button><button id="cleanCopy">HTML بدون تاریخچه</button><button id="pdf">چاپ / PDF</button><hr><button id="saveJson">دادهٔ عامل (JSON)</button><button id="saveZip">بستهٔ عامل (ZIP)</button><button id="zip">دریافت JPGها (ZIP)</button><button id="exportList">فهرست خواسته‌ها (JSON)</button></div></details>
+<details class="menu" id="outMenu"><summary>خروجی ▾</summary><div><button id="save">ذخیره HTML با تاریخچه</button><button id="saveVersion">ذخیره نسخه با توضیح</button><button id="cleanCopy">HTML بدون تاریخچه</button><button id="caseZip">HTML و پیوست‌ها (ZIP بدون تاریخچه)</button><button id="pdf">چاپ / PDF</button><hr><button id="saveJson">دادهٔ عامل (JSON)</button><button id="saveZip">بستهٔ عامل (ZIP)</button><button id="zip">دریافت JPGها (ZIP)</button><button id="exportList">فهرست خواسته‌ها (JSON)</button></div></details>
 <button id="gear" title="تنظیمات" aria-label="تنظیمات">⚙</button>
 <details class="menu" id="appsMenu"><summary title="بخش‌های ایران" aria-label="بخش‌های ایران"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="20" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="20" cy="20" r="2"/></svg></summary>
 <div><strong>ایران · بخش‌ها</strong><div class="apps"><button data-route="form"><i>د</i>قوهٔ قضاییه</button><button data-route="directory"><i>ش</i>اشخاص و سازمان‌ها</button><button data-route="civil-registry"><i>ا</i>ثبت احوال</button><button data-route="deeds"><i>س</i>ثبت اسناد و املاک</button></div></div></details>
@@ -714,7 +722,7 @@ td.role button {display:block;margin:4px auto;color:#37655d;font-weight:400}
 <div class="row sub"><h3>مدارک پیوست</h3><small id="fileCount"></small><button id="addDoc">＋ افزودن مدرک</button></div>
 <div class="scroll"><table><colgroup><col width="5%"><col><col width="19%"><col width="14%"><col width="26%"><col width="5%" class="act"></colgroup><thead><tr><th>ردیف</th><th>عنوان و شرح مدرک</th><th>شماره مدرک</th><th>تاریخ</th><th>فایل‌های پیوست</th><th class="act">حذف</th></tr></thead><tbody id="docs"></tbody></table></div>
 <small class="hint">PDF، JPG، PNG و WebP • هر صفحه یک JPG، حداکثر ۵۰۰٬۰۰۰ بایت. پس از تبدیل، خوانایی مهرها و نوشته‌ها را بررسی کنید.</small></section>
-<section><div class="row"><h2><i>۴</i><span id="bodyLabel">شرح دادخواست</span></h2><small id="chars"></small><button id="resetBody">قالب آغاز و پایان</button><button id="copy" class="primary">کپی متن ساده</button></div>
+<section><div class="row"><h2><i>۴</i><span id="bodyLabel">شرح دادخواست</span></h2><small id="chars"></small><button id="resetBody">قالب آغاز و پایان</button><button id="copy" class="primary">کپی</button></div>
 <div class="paper"><div class="toolbar" id="toolbar"><button data-cmd="undo" title="واگرد">↶</button><button data-cmd="redo" title="بازانجام">↷</button><b></b><button data-cmd="bold" title="پررنگ (Ctrl+B)"><strong>B</strong></button><button data-cmd="italic" title="مورب"><em>I</em></button><button data-cmd="underline" title="زیرخط"><u>U</u></button><button id="bigger" title="درشت‌تر کردن انتخاب" dir="ltr">A+</button><button id="smaller" title="کوچک‌تر کردن انتخاب" dir="ltr">A−</button><b></b><button data-cmd="justifyRight">راست</button><button data-cmd="justifyCenter">وسط</button><button data-cmd="justifyLeft">چپ</button><button data-cmd="justifyFull">تراز</button><button data-cmd="removeFormat">حذف قالب</button><select id="ref" aria-label="درج ارجاع"></select></div>
 <div id="text" contenteditable="true" role="textbox" aria-multiline="true" aria-label="شرح دادخواست" class="prose"></div></div>
 <small class="hint">محل ارجاع را در متن انتخاب کنید، سپس «درج ارجاع» را بزنید. برای تغییر اندازه، متن موردنظر را انتخاب کنید.</small></section>
@@ -764,7 +772,7 @@ td.role button {display:block;margin:4px auto;color:#37655d;font-weight:400}
 <p>تا تأیید شما چیزی تغییر نمی‌کند. همهٔ سوابق فایل همکار، شامل مدارک قدیمی، به HTML جدید اضافه می‌شوند. مطمئن شوید هر دو فایل متعلق به همین پرونده‌اند.</p>
 <div class="actions"><button class="primary" id="applyMerge">ثبت نتیجه به‌عنوان آخرین نسخه و دانلود</button><button id="cancelReview">انصراف</button></div></section>
 <dialog id="imageDialog"><div class="row"><h2 id="imageTitle"></h2><button id="downloadImage">دانلود JPG</button><button class="close">×</button></div><img id="image" alt="تصویر تبدیل‌شدهٔ پیوست"></dialog>
-<dialog id="help"><div class="row"><h2>راهنما</h2><button class="close">×</button></div><p>ذخیره HTML نمای خواندنی می‌سازد. چرخ‌دنده ← ویرایش، فرم را دوباره باز می‌کند. برای حفظ تغییرها نسخهٔ تازه‌ای ذخیره کنید. HTML شامل تمام داده‌ها، ردیف‌های غیرفعال و تصاویر تبدیل‌شده است؛ برای اشتراک صرفاً متنِ قابل مشاهده، از چاپ و Save as PDF استفاده کنید.</p><p>اصل مدارک و PDFهای امضاشده را جدا نگه دارید. PDF رمزدار، برخی قلم‌ها یا تصاویر خاص ممکن است به ابزار پایتون نیاز داشته باشند. برای فایل‌های محرمانه، عامل محلی و مخزن خصوصی داده استفاده کنید. فایل پرونده را به گیت‌هاب نفرستید.</p><details><summary>DadForm 0.5 · مجوزها</summary><pre dir="ltr">PDF.js
+<dialog id="help"><div class="row"><h2>راهنما</h2><button class="close">×</button></div><p>ذخیره HTML نمای خواندنی می‌سازد. چرخ‌دنده ← ویرایش، فرم را دوباره باز می‌کند. برای حفظ تغییرها نسخهٔ تازه‌ای ذخیره کنید. HTML شامل تمام داده‌ها، ردیف‌های غیرفعال و تصاویر تبدیل‌شده است؛ برای اشتراک صرفاً متنِ قابل مشاهده، از چاپ و Save as PDF استفاده کنید.</p><p>اصل مدارک و PDFهای امضاشده را جدا نگه دارید. PDF رمزدار، برخی قلم‌ها یا تصاویر خاص ممکن است به ابزار پایتون نیاز داشته باشند. برای فایل‌های محرمانه، عامل محلی و مخزن خصوصی داده استفاده کنید. فایل پرونده را به گیت‌هاب نفرستید.</p><p>برای داشتن عکس‌ها کنار پرونده، «HTML و پیوست‌ها» را در پوشه‌ای تازه استخراج کنید و HTML را از همان‌جا باز کنید. در HTML تکی، «ذخیرهٔ پیوست‌ها» نیاز به انتخاب پوشه و اجازهٔ شما دارد. «کپی مسیر» وجود فایل روی دیسک را بررسی نمی‌کند.</p><details><summary>DadForm 0.6 · مجوزها</summary><pre dir="ltr">PDF.js
 
                                  Apache License
                            Version 2.0, January 2004
@@ -1323,7 +1331,7 @@ function render() {
     field(r, a, 'title', 'عنوان مدرک', true);
     field(r, a, 'number', 'شماره مدرک');
     field(r, a, 'date', 'تاریخ مدرک').dir = 'ltr';
-    fileCell(r.insertCell(), a);
+    r.insertCell(); // Filled after update assigns the visible evidence row number.
     remove(r, data.docs, a);
   }
   update();
@@ -1342,6 +1350,14 @@ function update() {
       const n = numbers.size + 1;
       numbers.set(a.id, n);
       c.textContent = fa(n);
+      if (key === 'docs') {
+        const files = $(key).rows[i].cells[4];
+        if (files.dataset.row !== String(n)) {
+          files.dataset.row = n;
+          files.replaceChildren();
+          fileCell(files, a);
+        }
+      }
       ref.add(new Option('ردیف ' + fa(n) + ' ـ ' + (a.title || 'مدرک').slice(0, 65), a.id));
     });
   $('allReasons').textContent = data.reasons.every((a) => a.on)
@@ -1609,30 +1625,51 @@ box.oninput = () => {
   countChars();
   changed();
 };
-$('copy').onclick = async () => {
-  if (!validRefs()) return;
-  let t = box.innerText;
-  if (!t.trim()) {
-    say('شرح را وارد کنید.');
-    return;
-  }
+// Offer both formats in one copy operation. The fallback also works for local files
+// where the asynchronous clipboard API is unavailable or permission was denied.
+async function copyContent(text, html) {
+  const formats = {'text/plain': text};
+  if (html) formats['text/html'] = html;
   try {
-    await navigator.clipboard.writeText(t);
-  } catch {
-    let x = el('textarea');
-    x.value = t;
-    document.body.append(x);
-    x.select();
-    let ok = document.execCommand('copy');
-    x.remove();
-    if (!ok) {
-      getSelection().selectAllChildren(box);
-      say('متن انتخاب شد؛ Ctrl+C بزنید.');
-      return;
+    if (!html) await navigator.clipboard.writeText(text);
+    else {
+      const items = Object.fromEntries(Object.entries(formats).map(([type, value]) =>
+        [type, new Blob([value], {type})]));
+      await navigator.clipboard.write([new ClipboardItem(items)]);
     }
+    return true;
+  } catch {
+    let copied = false;
+    function transfer(event) {
+      if (!event.clipboardData) return;
+      event.preventDefault();
+      for (const [type, value] of Object.entries(formats)) event.clipboardData.setData(type,value);
+      copied = true;
+    }
+    document.addEventListener('copy',transfer);
+    try { return document.execCommand('copy') && copied; }
+    catch { return false; }
+    finally { document.removeEventListener('copy',transfer); }
   }
-  say('شرح بدون قالب‌بندی کپی شد.');
-};
+}
+async function copyBody() {
+  if (!validRefs()) return;
+  const source = view ? $('snapshot').querySelector('.prose') : box;
+  const text = source.innerText;
+  if (!text.trim()) return say('شرح را وارد کنید.');
+  const rich = el('div');
+  rich.dir = 'rtl';
+  rich.lang = 'fa';
+  rich.style.cssText = 'white-space:pre-wrap;line-height:2.1;font-size:16px;text-align:right';
+  rich.append(safeRich(source));
+  for (const t of rich.querySelectorAll('.tag')) t.replaceWith(t.textContent);
+  if (await copyContent(text, rich.outerHTML)) say('شرح کپی شد.');
+  else {
+    getSelection().selectAllChildren(source);
+    say('شرح انتخاب شد؛ Ctrl+C بزنید.');
+  }
+}
+$('copy').onclick = copyBody;
 
 const LIMIT = 500000,
   MAX_PAGES = 120;
@@ -1806,81 +1843,124 @@ function fileCell(cell, a) {
     el('small', fa(a.files.filter((k) => Object.hasOwn(assets, k)).length) + ' تصویر'),
   );
   cell.append(control);
-  a.files.forEach((k, i) => {
-    const present = Object.hasOwn(assets, k),
-      page = el('div', null, 'page');
-    let title = 'صفحه ' + fa(i + 1);
-    if (present) {
-      const url = 'data:image/jpeg;base64,' + assets[k];
-      let text =
-        title +
-        ' · ' +
-        fa(
-          Math.ceil(
-            ((assets[k].length * 3) / 4 -
-              (assets[k].endsWith('==') ? 2 : assets[k].endsWith('=') ? 1 : 0)) /
-              1000,
-          ),
-        ) +
-        ' KB';
-      page.append(
-        btn(
-          text,
-          () => {
-            $('imageTitle').textContent = text;
-            $('image').src = url;
-            $('image').className = '';
-            $('downloadImage').onclick = () => saveBlob(k + '.jpg', decode(assets[k]), 'image/jpeg');
-            $('imageDialog').showModal();
-          },
-          'مشاهده تصویر',
-        ),
-      );
-    } else page.append(el('small', title + ' | فایل همراه نیست', 'missing'));
-    page.append(
-      btn(
-        '×',
-        () => {
-          if (confirm('این تصویر حذف شود؟')) {
-            a.files.splice(i, 1);
-            releaseImage(k);
-            changed();
-            render();
-          }
-        },
-        'حذف تصویر',
-      ),
-    );
-    cell.append(page);
-  });
+  a.files.forEach((key,i) => cell.append(pageLine(a,i,true)));
 }
 $('image').onclick = () => $('image').classList.toggle('full');
-function bundle(agent) {
-  if (busy) return;
-  let files = Object.create(null);
-  if (agent) files['case.json'] = fflate.strToU8(json(caseData()));
-  for (const a of data.docs)
-    for (const [i, key] of a.files.entries()) {
-      if (!Object.hasOwn(assets, key)) {
-        alert('فایل‌های پیوست ناقص‌اند. ابتدا آن‌ها را اصلاح کنید.');
-        return;
-      }
-      const name = agent
-        ? 'files/' + key
-        : 'row-' +
-          String(numbers.get(a.id)).padStart(3, '0') +
-          '-page-' +
-          String(i + 1).padStart(3, '0');
-      files[name + '.jpg'] = decode(assets[key]);
-    }
-  saveBlob(
-    agent ? 'DadForm-Agent.zip' : 'DadForm-JPG.zip',
-    fflate.zipSync(files, { level: 0 }),
-    'application/zip',
-  );
+const pageName = (row, i) => `${row}-${i+1}.jpg`;
+function attachmentList(d) {
+  const offset = d.reasons.filter(r => r.on).length;
+  return d.docs.flatMap((doc,j) => doc.files.map((key,i) => ({key,name:pageName(offset+j+1,i)})));
 }
-$('zip').onclick = () => bundle(false);
-$('saveZip').onclick = () => bundle(true);
+function pageLine(a,i,editable) {
+  const k = a.files[i], name = pageName(numbers.get(a.id),i);
+  const line = el('div',null,'page');
+  if (Object.hasOwn(assets,k)) {
+    const open = btn(name, () => {
+      const bytes = decode(assets[k]);
+      $('imageTitle').textContent = name + ' · ' + Math.ceil(bytes.length/1000) + ' KB';
+      $('imageTitle').dir = 'ltr';
+      $('image').src = 'data:image/jpeg;base64,' + assets[k];
+      $('image').className = '';
+      $('downloadImage').onclick = () => saveBlob(name,bytes,'image/jpeg');
+      $('imageDialog').showModal();
+    });
+    open.className = 'fileName';
+    open.title = 'مشاهده تصویر';
+    line.append(open,btn('کپی مسیر',()=>copyPath(name)));
+  } else line.append(el('small',name + ' | فایل همراه نیست','missing'));
+  if (editable) {
+    const remove = btn('×', () => {
+      if (!confirm('این تصویر حذف شود؟')) return;
+      a.files.splice(i,1);
+      releaseImage(k);
+      changed(); render();
+    },'حذف تصویر');
+    remove.className = 'removePage';
+    line.append(remove);
+  }
+  return line;
+}
+// File inputs deliberately hide the original directory. Never substitute the
+// directory of the program for that of a different, imported case.
+function directFile() {
+  return data === openedData && state.view && location.protocol === 'file:';
+}
+function siblingPath(name) {
+  if (!directFile()) return name;
+  const url = new URL(name,location.href);
+  const path = decodeURIComponent(url.pathname);
+  if (url.host) return ('//' + url.host + path).replaceAll('/','\\');
+  return /^\/[a-z]:\//i.test(path) ? path.slice(1).replaceAll('/','\\') : path;
+}
+async function copyPath(name) {
+  const path = siblingPath(name);
+  if (!await copyContent(path)) return prompt('مسیر را کپی کنید:',path);
+  say(path === name ? 'نام نسبی کپی شد. برای مسیر کامل، HTML ذخیره‌شده را مستقیم باز کنید.' :
+    'مسیر کنار HTML کپی شد. مطمئن شوید تصویر درست در این مسیر ذخیره شده است.');
+}
+function exportPages() {
+  const pages = attachmentList(data);
+  if (pages.some(p => !Object.hasOwn(assets,p.key))) throw Error('فایل‌های پیوست ناقص‌اند. ابتدا آن‌ها را اصلاح کنید.');
+  return pages;
+}
+async function saveAttachments() {
+  if (busy) return;
+  if (!window.showDirectoryPicker) {
+    if (confirm('انتخاب پوشه در این مرورگر ممکن نیست. ZIP تصاویر را دریافت و کنار HTML استخراج می‌کنید؟')) bundle('JPG');
+    return;
+  }
+  let written = 0;
+  try {
+    const pages = exportPages();
+    busy = true;
+    document.querySelector('main').inert = document.querySelector('nav').inert = true;
+    const dir = await window.showDirectoryPicker({mode:'readwrite'});
+    if (directFile()) {
+      const htmlName = decodeURIComponent(location.pathname.split('/').at(-1));
+      try { await dir.getFileHandle(htmlName); }
+      catch { throw Error('پوشه‌ای را انتخاب کنید که همین فایل HTML در آن قرار دارد.'); }
+    }
+    const pending = [];
+    for (const item of pages) {
+      try {
+        const handle = await dir.getFileHandle(item.name);
+        const existing = await handle.getFile();
+        if (existing.size > LIMIT || encode(new Uint8Array(await existing.arrayBuffer())) !== assets[item.key])
+          throw Error('فایل متفاوت هم‌نام وجود دارد: ' + item.name + '؛ پرونده را در پوشه‌ای تازه باز کنید.');
+      } catch (err) {
+        if (err.name !== 'NotFoundError') throw err;
+        pending.push(item);
+      }
+    }
+    for (const {name,key} of pending) {
+      const handle = await dir.getFileHandle(name,{create:true});
+      if ((await handle.getFile()).size) throw Error('فایل هم‌نام ایجاد شده است: ' + name);
+      const stream = await handle.createWritable();
+      try { await stream.write(decode(assets[key])); await stream.close(); }
+      catch (error) { await stream.abort().catch(()=>{}); throw error; }
+      written++;
+    }
+    say(fa(written) + ' تصویر ذخیره شد؛ ' + fa(pages.length-written) + ' تصویر از قبل موجود بود.');
+  } catch (err) {
+    if (err.name !== 'AbortError' || written) say('ذخیره متوقف شد (' + fa(written) + ' تصویر ذخیره شد). ' + err.message,true,10000);
+  } finally {
+    document.querySelector('main').inert = document.querySelector('nav').inert = false;
+    busy = false;
+  }
+}
+function bundle(kind) {
+  if (busy) return;
+  try {
+    const files = Object.create(null), pages = exportPages();
+    if (kind === 'Agent') files['case.json'] = fflate.strToU8(json(caseData()));
+    if (kind === 'Case') files['DadForm-Current.html'] = fflate.strToU8(serializeHTML(true));
+    for (const {name,key} of pages) files[(kind === 'Agent' ? 'numbered/' : '') + name] = decode(assets[key]);
+    saveBlob('DadForm-' + kind + '.zip',fflate.zipSync(files,{level:0}),'application/zip');
+  } catch (err) { alert(err.message); }
+}
+$('zip').onclick = () => bundle('JPG');
+$('saveZip').onclick = () => bundle('Agent');
+$('caseZip').onclick = () => bundle('Case');
 
 // The last entry is the working head. Parent IDs, never wall clock order, define ancestry.
 let versions = JSON.parse($('history-data').textContent);
@@ -2427,6 +2507,7 @@ function snapshot() {
     }
     div.append(t);
     s.append(div);
+    return body;
   }
   let prev, n;
   const people = data.people
@@ -2467,7 +2548,7 @@ function snapshot() {
   const reasons = data.reasons
     .filter((a) => a.on)
     .map((a) => [fa(numbers.get(a.id)), a.title, a.detail]);
-  const docs = data.docs
+  const shownDocs = data.docs
     .filter(
       (a) =>
         a.title ||
@@ -2475,8 +2556,8 @@ function snapshot() {
         a.date ||
         a.files.length ||
         [...box.querySelectorAll('.tag')].some((t) => t.dataset.ref === a.id),
-    )
-    .map((a) => [
+    );
+  const docs = shownDocs.map((a) => [
       fa(numbers.get(a.id)),
       a.title || '[بدون عنوان]',
       a.number,
@@ -2487,13 +2568,26 @@ function snapshot() {
     const s = section('دلایل و منضمات');
     table(s, ['ردیف', 'دلیل', 'توضیح'], [6, 35, 0], reasons);
     if (docs.length && reasons.length) s.append(el('h3', 'مدارک پیوست', 'row sub'));
-    table(s, ['ردیف', 'مدرک', 'شماره مدرک', 'تاریخ', 'تعداد فایل'], [6, 0, 23, 15, 12], docs);
+    const rows = table(s, ['ردیف', 'مدرک', 'شماره مدرک', 'تاریخ', 'فایل‌های پیوست'], [6, 0, 19, 14, 26], docs);
+    if (shownDocs.some(a => a.files.length)) {
+      s.firstChild.append(btn('ذخیرهٔ پیوست‌ها', saveAttachments));
+      s.append(el('small', 'برای کپی مسیر کامل، HTML را مستقیماً از پوشهٔ خودش باز کنید و تصاویر را کنار آن ذخیره کنید. پیش از استفاده، فایل‌ها را بررسی کنید.', 'hint attachmentHint'));
+      shownDocs.forEach((a,i) => {
+        const cell = rows.rows[i].cells[4];
+        cell.className = 'attachments';
+        a.files.forEach((key,j) => cell.append(pageLine(a,j,false)));
+      });
+    }
   }
   let prose = el('div', null, 'prose');
   prose.append(safeRich(box));
   for (let t of prose.querySelectorAll('.tag'))
     if (!numbers.has(t.dataset.ref)) t.classList.add('missing');
-  section('شرح ' + data.formType).append(prose);
+  const description = section('شرح ' + data.formType);
+  const copy = btn('کپی',copyBody);
+  copy.className = 'primary';
+  description.firstChild.append(copy);
+  description.append(prose);
 }
 $('snapshot').ondblclick = event => {
   const cell = event.target.closest('.copyName');
@@ -2538,7 +2632,7 @@ $('pdf').onclick = () => {
   if (validRefs()) window.print();
 };
 window.onbeforeprint = snapshot;
-function downloadHTML(clean = false) {
+function serializeHTML(clean) {
   snapshot();
   const doc = template.cloneNode(true),
     get = (k) => doc.querySelector('#' + k);
@@ -2548,8 +2642,11 @@ function downloadHTML(clean = false) {
   get('case-data').textContent = json(caseData());
   get('history-data').textContent = clean ? '[]' : json(versions);
   get('assets').textContent = json(collectImages(clean ? [data] : [...versions.map(v => v.data), data], assets));
+  return '<!doctype html>\n' + doc.outerHTML;
+}
+function downloadHTML(clean = false) {
   const name = clean ? 'DadForm-Current' : 'DadForm-v' + versions.length + '-' + versions.at(-1).id.slice(1,9);
-  saveBlob(name + '.html', '<!doctype html>\n' + doc.outerHTML, 'text/html;charset=utf-8');
+  saveBlob(name + '.html', serializeHTML(clean), 'text/html;charset=utf-8');
   if (!clean) {
     dirty = false;
     $('draftStatus').textContent = '';
@@ -2577,7 +2674,7 @@ async function readAgent(f) {
         names.size > MAX_PAGES ||
         e.originalSize !== e.size ||
         e.size > (e.name === 'case.json' ? 4000000 : LIMIT) ||
-        !(e.name === 'case.json' || /^files\/[-\w]{1,70}\.jpg$/.test(e.name))
+        !(e.name === 'case.json' || /^files\/[-\w]{1,70}\.jpg$/.test(e.name) || /^numbered\/[1-9]\d*-[1-9]\d*\.jpg$/.test(e.name))
       )
         invalid();
       names.add(e.name);
@@ -2587,9 +2684,10 @@ async function readAgent(f) {
   if (!files['case.json']) invalid();
   const d = validate(JSON.parse(fflate.strFromU8(files['case.json']))),
     images = Object.create(null);
-  for (let a of d.docs)
-    for (let k of a.files) {
-      const b = files['files/' + k + '.jpg'];
+  const numbered = [...names].some(n => n.startsWith('numbered/'));
+  if (names.size !== keysOf(d).length + 1) invalid();
+  for (const {key:k,name} of attachmentList(d)) {
+      const b = files[numbered ? 'numbered/' + name : 'files/' + k + '.jpg'];
       if (!b || b[0] !== 255 || b[1] !== 216 || b.length > LIMIT) invalid();
       const im = await createImageBitmap(new Blob([b], { type: 'image/jpeg' }));
       im.close();
@@ -2706,7 +2804,8 @@ window.DadForm = Object.freeze({
     missingFiles: data.docs.flatMap((a) => a.files).filter((k) => !Object.hasOwn(assets, k)),
   }),
 });
-load(JSON.parse($('case-data').textContent), state.rich);
+const openedData = JSON.parse($('case-data').textContent);
+load(openedData, state.rich);
 drawLog();
 document.fonts.ready.then(() => {
   if (!view) document.querySelectorAll('td textarea').forEach(resize);

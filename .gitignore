@@ -5,6 +5,7 @@ draft.json
 iran-directory*.json
 DadForm-*.html
 files/
+numbered/
 *.zip
 *.pdf
 *.docx

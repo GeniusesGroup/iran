@@ -256,7 +256,7 @@ function render() {
     field(r, a, 'title', 'عنوان مدرک', true);
     field(r, a, 'number', 'شماره مدرک');
     field(r, a, 'date', 'تاریخ مدرک').dir = 'ltr';
-    fileCell(r.insertCell(), a);
+    r.insertCell(); // Filled after update assigns the visible evidence row number.
     remove(r, data.docs, a);
   }
   update();
@@ -275,6 +275,14 @@ function update() {
       const n = numbers.size + 1;
       numbers.set(a.id, n);
       c.textContent = fa(n);
+      if (key === 'docs') {
+        const files = $(key).rows[i].cells[4];
+        if (files.dataset.row !== String(n)) {
+          files.dataset.row = n;
+          files.replaceChildren();
+          fileCell(files, a);
+        }
+      }
       ref.add(new Option('ردیف ' + fa(n) + ' ـ ' + (a.title || 'مدرک').slice(0, 65), a.id));
     });
   $('allReasons').textContent = data.reasons.every((a) => a.on)

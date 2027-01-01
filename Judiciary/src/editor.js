@@ -164,27 +164,48 @@ box.oninput = () => {
   countChars();
   changed();
 };
-$('copy').onclick = async () => {
-  if (!validRefs()) return;
-  let t = box.innerText;
-  if (!t.trim()) {
-    say('شرح را وارد کنید.');
-    return;
-  }
+// Offer both formats in one copy operation. The fallback also works for local files
+// where the asynchronous clipboard API is unavailable or permission was denied.
+async function copyContent(text, html) {
+  const formats = {'text/plain': text};
+  if (html) formats['text/html'] = html;
   try {
-    await navigator.clipboard.writeText(t);
-  } catch {
-    let x = el('textarea');
-    x.value = t;
-    document.body.append(x);
-    x.select();
-    let ok = document.execCommand('copy');
-    x.remove();
-    if (!ok) {
-      getSelection().selectAllChildren(box);
-      say('متن انتخاب شد؛ Ctrl+C بزنید.');
-      return;
+    if (!html) await navigator.clipboard.writeText(text);
+    else {
+      const items = Object.fromEntries(Object.entries(formats).map(([type, value]) =>
+        [type, new Blob([value], {type})]));
+      await navigator.clipboard.write([new ClipboardItem(items)]);
     }
+    return true;
+  } catch {
+    let copied = false;
+    function transfer(event) {
+      if (!event.clipboardData) return;
+      event.preventDefault();
+      for (const [type, value] of Object.entries(formats)) event.clipboardData.setData(type,value);
+      copied = true;
+    }
+    document.addEventListener('copy',transfer);
+    try { return document.execCommand('copy') && copied; }
+    catch { return false; }
+    finally { document.removeEventListener('copy',transfer); }
   }
-  say('شرح بدون قالب‌بندی کپی شد.');
-};
+}
+async function copyBody() {
+  if (!validRefs()) return;
+  const source = view ? $('snapshot').querySelector('.prose') : box;
+  const text = source.innerText;
+  if (!text.trim()) return say('شرح را وارد کنید.');
+  const rich = el('div');
+  rich.dir = 'rtl';
+  rich.lang = 'fa';
+  rich.style.cssText = 'white-space:pre-wrap;line-height:2.1;font-size:16px;text-align:right';
+  rich.append(safeRich(source));
+  for (const t of rich.querySelectorAll('.tag')) t.replaceWith(t.textContent);
+  if (await copyContent(text, rich.outerHTML)) say('شرح کپی شد.');
+  else {
+    getSelection().selectAllChildren(source);
+    say('شرح انتخاب شد؛ Ctrl+C بزنید.');
+  }
+}
+$('copy').onclick = copyBody;

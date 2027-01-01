@@ -100,16 +100,38 @@ def validate(data):
     return case.model_dump(by_alias=True, exclude_none=True)
 
 
-def read():
-    p = DRAFT if DRAFT.exists() else SOURCE
+def read_case(p):
     if p.is_symlink() or not p.is_file() or p.stat().st_size>4_000_000:
         raise ValueError('Expected regular case.json (or draft.json) in workspace')
     return validate(json.loads(p.read_text(encoding='utf-8-sig'))),str(p.stat().st_mtime_ns)
 
 
-def jpg(key):
-    folder=ROOT/'files'
-    p=folder/(key+'.jpg')
+def read():
+    return read_case(DRAFT if DRAFT.exists() else SOURCE)
+
+
+def numbered_paths(d):
+    rows=refs(d)
+    return {key:f"numbered/{rows[a['id']]}-{i}.jpg"
+            for a in d['docs'] for i,key in enumerate(a['files'],1)}
+
+
+def source_paths():
+    # Input numbers belong to the original case, not the reordered draft.
+    original,_=read_case(SOURCE)
+    paths=numbered_paths(original)
+    if (ROOT/'numbered').exists():
+        if (ROOT/'files').exists():
+            raise ValueError('Mixed attachment layouts; use a fresh workspace')
+        return paths
+    return {key:f'files/{key}.jpg' for key in paths}
+
+
+def jpg(key,paths):
+    if key not in paths:
+        raise ValueError('Unknown attachment ID: '+key)
+    p=ROOT/paths[key]
+    folder=p.parent
     if folder.is_symlink() or p.is_symlink() or not p.is_file() or not 0<p.stat().st_size<=500_000:
         raise ValueError('Missing or oversized JPG: '+key)
     b=p.read_bytes()
@@ -144,11 +166,12 @@ def audit(d):
     mapping=refs(d)
     for k in REF.findall(d['body']):
         if k not in mapping:issues.append('unresolved:'+k)
+    paths=source_paths()
     for a in d['docs']:
         if not a['title'].strip():issues.append('empty:doc:'+a['id'])
         if not a['files']:issues.append('review:no_files:'+a['id'])
         for k in a['files']:
-            try:jpg(k)
+            try:jpg(k,paths)
             except (OSError, ValueError, Image.DecompressionBombError):issues.append('bad_file:'+k)
     return issues
 
@@ -175,6 +198,10 @@ def read_section(section:Section, operator:bool=False) -> dict:
             value=REF.sub(replace,value)
         if section in ('reasons','docs'):
             value=[dict(x,row=mapping[x['id']]) for x in value if x.get('on',True)]
+        if section=='docs':
+            paths=source_paths()
+            for doc in value:
+                doc['sourcePaths']=[paths.get(key) for key in doc['files']]
     return {'revision':rev, section:value}
 
 
@@ -198,19 +225,19 @@ def package_draft(revision:str) -> dict:
     """Write a new local ZIP for import into DadForm. No upload or original overwrite."""
     d,rev=read()
     if rev!=revision:raise ValueError('Re-read current draft')
-    keys=[k for a in d['docs'] for k in a['files']]
-    if len(keys)>120:raise ValueError('Too many images')
+    paths=source_paths()
+    output=numbered_paths(d)
     target=ROOT/f'dadform-{rev}.zip'
     with tempfile.NamedTemporaryFile(dir=ROOT,delete=False) as f:
         tmp=Path(f.name)
     try:
         with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_STORED) as z:
             z.writestr('case.json',json.dumps(d,ensure_ascii=False,separators=(',',':')))
-            for key in keys:z.writestr(f'files/{key}.jpg',jpg(key))
+            for key,name in output.items():z.writestr(name,jpg(key,paths))
         os.link(tmp,target)
     finally:
         tmp.unlink(missing_ok=True)
-    return dict(file=target.name,images=len(keys),issues=audit(d))
+    return dict(file=target.name,images=len(output),issues=audit(d))
 
 
 if __name__=='__main__':
